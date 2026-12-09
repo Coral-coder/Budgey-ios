@@ -31,7 +31,7 @@ targets:
           - UIInterfaceOrientationPortrait
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lightwave.budget
+        PRODUCT_BUNDLE_IDENTIFIER: com.lightwave.budgey
         PRODUCT_NAME: Budget
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -47,7 +47,7 @@ targets:
       - target: Budget
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lightwave.budget.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.lightwave.budgey.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Budget
         TARGETED_DEVICE_FAMILY: "1"
