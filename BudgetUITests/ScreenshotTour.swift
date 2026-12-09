@@ -9,6 +9,11 @@ final class ScreenshotTour: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uitest-fresh", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // A receipt photo for the scanner, since the simulator has no camera.
+        if let path = ProcessInfo.processInfo.environment["RECEIPT_FIXTURE"]
+            ?? Bundle(for: ScreenshotTour.self).path(forResource: "receipt", ofType: "png") {
+            app.launchEnvironment["UITEST_RECEIPT"] = path
+        }
         app.launch()
     }
 
@@ -83,7 +88,22 @@ final class ScreenshotTour: XCTestCase {
         tap("onb.done")
         dismissCelebrations()
 
-        addSpend("42.80", "Groceries", "Farmers market", celebration: "05-level-up")
+        // Scan a receipt: Budgey reads it and picks the Groceries envelope.
+        tap("add.fab")
+        tap("add.scan")
+        let fromPhotos = app.buttons["Choose from Photos"]
+        XCTAssertTrue(fromPhotos.waitForExistence(timeout: 5))
+        fromPhotos.tap()
+        let result = element("scan.result")
+        let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS[c] 'Sunny Days'"), object: result)
+        let ok = XCTWaiter().wait(for: [read], timeout: 40) == .completed
+        snap("04-scan")
+        XCTAssertTrue(ok, "Receipt read as: \(result.label)")
+        XCTAssertTrue(result.label.contains("Groceries"), "Envelope guess: \(result.label)")
+        XCTAssertTrue(app.staticTexts["26.79"].exists, "Total wasn't filled in")
+        tap("add.save")
+        dismissCelebrations(snapFirstAs: "05-level-up")
+
         addSpend("4.75", "Coffee", "Oat latte")
         addSpend("18.50", "Eating out", "Ramen night", snapAs: "04-add-spend")
         addSpend("6", "Transport", "Bus fare")

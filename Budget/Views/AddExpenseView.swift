@@ -1,6 +1,8 @@
 import UIKit
 import SwiftUI
 import SwiftData
+import PhotosUI
+import VisionKit
 
 struct AddExpenseView: View {
     @Environment(\.modelContext) private var context
@@ -12,11 +14,39 @@ struct AddExpenseView: View {
     @State private var note = ""
     @State private var date = Date()
 
+    @Query(sort: \Expense.date, order: .reverse) private var history: [Expense]
+    @State private var scan: ScanState = .idle
+    @State private var receiptImage: UIImage?
+    @State private var askSource = false
+    @State private var showCamera = false
+    @State private var showPhotos = false
+    @State private var photoItem: PhotosPickerItem?
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
                 AmountDisplay(entry: entry)
                     .padding(.top, 4)
+
+                if scan == .idle {
+                    Button {
+                        askSource = true
+                    } label: {
+                        Label("Scan a receipt", systemImage: "doc.text.viewfinder")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(Theme.sky.opacity(0.35)))
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .buttonStyle(SquishyButtonStyle())
+                    .accessibilityIdentifier("add.scan")
+                } else {
+                    ScanResultCard(state: scan, image: receiptImage, categoryLabel: suggestedLabel) {
+                        withAnimation { scan = .idle; receiptImage = nil }
+                    }
+                    .transition(.scale.combined(with: .opacity))
+                }
 
                 if categories.isEmpty {
                     Text("Tip: make envelopes on the Home tab to sort your spending.")
@@ -84,6 +114,76 @@ struct AddExpenseView: View {
             .onAppear {
                 if selected == nil { selected = categories.first }
             }
+            .confirmationDialog("Scan a receipt", isPresented: $askSource, titleVisibility: .hidden) {
+                if VNDocumentCameraViewController.isSupported {
+                    Button("Take a photo") { showCamera = true }
+                }
+                Button("Choose from Photos") { choosePhoto() }
+                    .accessibilityIdentifier("scan.photos")
+            }
+            .fullScreenCover(isPresented: $showCamera) {
+                DocumentCamera { image in
+                    showCamera = false
+                    read(image)
+                } onCancel: {
+                    showCamera = false
+                }
+                .ignoresSafeArea()
+            }
+            .photosPicker(isPresented: $showPhotos, selection: $photoItem, matching: .images)
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                photoItem = nil
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                        read(image)
+                    } else {
+                        withAnimation { scan = .failed("I couldn't open that photo. Try another one?") }
+                    }
+                }
+            }
+        }
+    }
+
+    private var suggestedLabel: String? {
+        if case .done(_, let suggested) = scan, let suggested,
+           let category = categories.first(where: { $0.name == suggested }) {
+            return "\(category.emoji) \(category.name)"
+        }
+        return nil
+    }
+
+    private func choosePhoto() {
+        // The screenshot tour hands the app a receipt picture this way, since the simulator has no camera.
+        if AppFlags.uiTesting, let path = ProcessInfo.processInfo.environment["UITEST_RECEIPT"],
+           let image = UIImage(contentsOfFile: path) {
+            read(image)
+            return
+        }
+        showPhotos = true
+    }
+
+    private func read(_ original: UIImage) {
+        let image = original.preparedForReading()
+        receiptImage = image
+        withAnimation { scan = .reading }
+        Task {
+            guard let cg = image.cgImage, let receipt = try? await ReceiptReader.read(cg),
+                  receipt.total != nil || receipt.merchant != nil else {
+                withAnimation { scan = .failed("I couldn't read that one. Try a flatter, brighter photo.") }
+                return
+            }
+            let suggestion = CategoryGuesser.suggest(for: receipt, categories: categories, history: history)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+                if let total = receipt.total {
+                    entry = AmountEntry(text: String(format: "%d.%02d", total / 100, total % 100))
+                }
+                if let merchant = receipt.merchant { note = merchant }
+                if let day = receipt.date { date = day }
+                if let suggestion { selected = suggestion }
+                scan = .done(receipt, suggested: suggestion?.name)
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
     }
 
@@ -91,6 +191,7 @@ struct AddExpenseView: View {
         let cal = Calendar.current
         let when = cal.isDateInToday(date) ? Date() : date
         let expense = Expense(amount: entry.cents, note: note.trimmingCharacters(in: .whitespacesAndNewlines), date: when)
+        if case .done = scan { expense.scanned = true }
         context.insert(expense)
         expense.category = selected
         // Spending on a day takes back that day's no-spend claim.

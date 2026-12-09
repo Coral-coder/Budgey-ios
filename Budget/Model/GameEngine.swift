@@ -138,6 +138,7 @@ enum GameEngine {
         add("envelopes5", "🪺", "Nest Maker", "Have 5 envelopes", categories.count, 5)
         add("zen1", "🌙", "Quiet Perch", "Claim a no-spend day", zenDays.count, 1)
         add("jar1", "🌻", "Seed Stash", "Put money in a jar", deposits.count, 1)
+        add("scan1", "🧾", "Sharp Eyes", "Scan a receipt", expenses.filter(\.scanned).count, 1)
         add("streak3", "🔥", "Warming Up", "Keep a 3-day streak", best, 3)
         add("streak7", "🎶", "Week of Song", "Keep a 7-day streak", best, 7)
         add("ontrack7", "🎯", "On Target", "7 on-track days", onTrack, 7)

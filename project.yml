@@ -22,6 +22,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Budget uses the camera to scan your receipts. Receipts are read on your iPhone and never uploaded.
         LSApplicationCategoryType: public.app-category.finance
         UIApplicationSupportsIndirectInputEvents: true
         UILaunchScreen:

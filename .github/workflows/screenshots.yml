@@ -92,7 +92,7 @@ jobs:
       - name: Run the screenshot tour
         run: |
           mkdir -p build shots
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" xcodebuild test \
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" TEST_RUNNER_RECEIPT_FIXTURE="$PWD/BudgetUITests/Fixtures/receipt.png" xcodebuild test \
             -project Budget.xcodeproj -scheme Budget \
             -destination "id=$SIM_UDID" \
             -resultBundlePath build/Shots.xcresult \

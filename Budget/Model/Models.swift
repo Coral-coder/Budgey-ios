@@ -46,6 +46,8 @@ final class Expense {
     var note: String = ""
     var date: Date = Date()
     var category: BudgetCategory?
+    /// Logged from a scanned receipt.
+    var scanned: Bool = false
 
     init(amount: Int, note: String, date: Date) {
         self.amount = amount
