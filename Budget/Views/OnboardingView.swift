@@ -103,8 +103,9 @@ struct OnboardingView: View {
                         }
                     } label: {
                         HStack(spacing: 8) {
-                            Text(starter.emoji).font(.system(size: 24))
+                            Text(starter.emoji).font(.system(size: 22))
                             Text(starter.name).font(.system(size: 16, weight: .bold, design: .rounded))
+                                .lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                             Image(systemName: on ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(on ? Theme.ink : Theme.ink.opacity(0.25))

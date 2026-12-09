@@ -83,14 +83,11 @@ final class ScreenshotTour: XCTestCase {
         tap("onb.done")
         dismissCelebrations()
 
-        addSpend("64.20", "Groceries", "Farmers market", celebration: "05-level-up")
+        addSpend("42.80", "Groceries", "Farmers market", celebration: "05-level-up")
         addSpend("4.75", "Coffee", "Oat latte")
         addSpend("18.50", "Eating out", "Ramen night", snapAs: "04-add-spend")
-        addSpend("12", "Transport", "Bus pass top-up")
+        addSpend("6", "Transport", "Bus fare")
         snap("06-home")
-        app.swipeUp()
-        snap("07-home-envelopes")
-        app.swipeDown()
 
         app.tabBars.buttons["Activity"].tap()
         snap("08-activity")

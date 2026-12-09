@@ -211,7 +211,7 @@ struct GoalDetailView: View {
                         FieldLabel(text: "Deposits")
                         ForEach(goal.deposits.sorted { $0.date > $1.date }) { deposit in
                             HStack {
-                                Text("🪙")
+                                Text("💰")
                                 Text(deposit.date.formatted(date: .abbreviated, time: .omitted))
                                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                                 Spacer()
