@@ -125,6 +125,26 @@ def ensure_app(args) -> int:
     return APP_MISSING
 
 
+def match_app(args) -> int:
+    """Finds the app record by name when none exists for the project's bundle ID (the app was
+    created by hand with another bundle ID). Prints that app's bundle ID; fails unless exactly one fits."""
+    token = make_token()
+    apps = call("GET", "/apps?limit=200&fields[apps]=name,bundleId", token).get("data", [])
+    rows = [((a.get("attributes") or {}).get("name") or "", (a.get("attributes") or {}).get("bundleId") or "") for a in apps]
+    for name, bundle in rows:
+        print("App Store Connect app: {} ({})".format(name, bundle), file=sys.stderr)
+    want = args.name.strip().lower()
+    exact = [r for r in rows if r[0].strip().lower() == want]
+    loose = [r for r in rows if want in r[0].lower()]
+    pick = exact if len(exact) == 1 else (loose if not exact and len(loose) == 1 else [])
+    if not pick:
+        print("No single App Store Connect app named like {!r}".format(args.name), file=sys.stderr)
+        return 4
+    print("Using {} ({})".format(*pick[0]), file=sys.stderr)
+    print(pick[0][1])
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -136,6 +156,9 @@ def main() -> int:
     p.add_argument("--bundle-id", required=True)
     p.add_argument("--name", required=True)
     p.set_defaults(func=ensure_app)
+    p = sub.add_parser("match-app")
+    p.add_argument("--name", required=True)
+    p.set_defaults(func=match_app)
     args = parser.parse_args()
     return args.func(args)
 

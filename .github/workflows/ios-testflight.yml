@@ -286,6 +286,15 @@ jobs:
             done
             echo "::error::fastlane produce ran but App Store Connect still shows no app for $BUNDLE_ID"; exit 1
           fi
+          # An app created by hand under another bundle ID: build for that one instead.
+          if alt=$(python3 "$ASC" match-app --name "$APP_NAME") && [ -n "$alt" ]; then
+            python3 "$ASC" ensure-app --bundle-id "$alt" --name "$APP_NAME" || true
+            build=$(python3 "$ASC" next-build --bundle-id "$alt" --version "$VERSION")
+            echo "BUNDLE_ID=$alt" >> "$GITHUB_ENV"
+            echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+            echo "### App Store Connect: building for $APP_NAME ($alt), build $build" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           msg="App Store Connect has no app for $BUNDLE_ID. Create it (App Store Connect → Apps → + → New App, bundle ID $BUNDLE_ID, SKU $APP_SKU) or add APPLE_ID and FASTLANE_SESSION secrets so this workflow can, then re-run."
           echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
           if [ "$UPLOAD" = true ]; then echo "::error::$msg"; exit 1; fi
@@ -327,6 +336,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive > build/xcodebuild.log 2>&1 || {
