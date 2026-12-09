@@ -50,7 +50,7 @@ jobs:
           brew install --quiet xcodegen
           xcodegen generate
 
-      - name: Pick and boot a simulator
+      - name: Pick a simulator
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
           python3 - "$RUNNER_TEMP/devices.json" <<'PY'
@@ -78,6 +78,9 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a") as f:
               f.write(f"SIM_UDID={best[1]}\nSIM_NAME={best[2]}\n")
           PY
+
+      - name: Boot the simulator
+        run: |
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
           xcrun simctl ui "$SIM_UDID" appearance light || true
