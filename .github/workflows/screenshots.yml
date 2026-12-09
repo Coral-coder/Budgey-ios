@@ -8,17 +8,21 @@ on:
     branches: [main]
     paths-ignore: ["**.md", "marketing/**"]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner image (macos-26, macos-15, xcode-27, ...)"
+        default: "macos-26"
 
 permissions:
   contents: write
 
 concurrency:
-  group: screenshots
+  group: screenshots-${{ inputs.runner || 'push' }}
   cancel-in-progress: true
 
 jobs:
   shots:
-    runs-on: ${{ vars.SIM_RUNNER || 'xcode-27' }}
+    runs-on: ${{ inputs.runner || vars.SIM_RUNNER || 'macos-26' }}
     timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -102,6 +106,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           STATUS: ${{ job.status }}
+          RUNNER_LABEL: ${{ inputs.runner || 'push' }}
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           cp shots/*.png "$RUNNER_TEMP/out/" 2>/dev/null || true
@@ -116,4 +121,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "Screenshots for ${GITHUB_SHA::7} ($STATUS)"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "ci-shots:ci-shots-${RUNNER_LABEL}"
