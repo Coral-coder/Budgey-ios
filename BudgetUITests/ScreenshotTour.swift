@@ -91,7 +91,7 @@ final class ScreenshotTour: XCTestCase {
         // Scan a receipt: Budgey reads it and picks the Groceries envelope.
         tap("add.fab")
         tap("add.scan")
-        let fromPhotos = app.buttons["Choose from Photos"]
+        let fromPhotos = app.buttons["Choose from Photos"].firstMatch
         XCTAssertTrue(fromPhotos.waitForExistence(timeout: 5))
         fromPhotos.tap()
         let result = element("scan.result")
