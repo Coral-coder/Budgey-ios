@@ -7,9 +7,9 @@ W, H = 1290, 2796
 shots = [
     ("01-hello", "Meet Budgey,", "your budget buddy", ((150, 214, 255), (255, 186, 210))),
     ("06-home", "Know what's safe", "to spend today", ((255, 214, 120), (255, 160, 190))),
+    ("04-scan", "Snap a receipt,", "Budgey sorts it", ((255, 196, 160), (255, 160, 190))),
     ("04-add-spend", "Log a spend", "in two taps", ((178, 235, 160), (150, 214, 255))),
     ("05-level-up", "Level up as you", "stick to your budget", ((200, 180, 255), (255, 176, 204))),
-    ("03-envelopes", "Split your money", "into envelopes", ((255, 196, 160), (255, 160, 190))),
     ("09-jar", "Save up in happy", "little jars", ((150, 214, 255), (178, 235, 160))),
     ("10-badge", "Unlock cute", "badges", ((255, 220, 120), (200, 180, 255))),
     ("11-trophies", "Keep your streak", "and earn trophies", ((255, 176, 204), (255, 214, 120))),
