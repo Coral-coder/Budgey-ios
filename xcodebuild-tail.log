@@ -1,0 +1,400 @@
+    t =   113.21s     Wait for com.lightwave.budget to idle
+    t =   113.22s     Find the "key.dot" Any
+    t =   113.53s     Check for interrupting elements affecting "key.dot" Button
+    t =   113.76s     Synthesize event
+    t =   114.09s     Wait for com.lightwave.budget to idle
+    t =   114.20s Waiting 10.0s for "key.7" Any to exist
+    t =   115.27s     Checking `Expect predicate `existsNoRetry == 1` for object "key.7" Any`
+    t =   115.27s         Checking existence of `"key.7" Any`
+    t =   115.67s Tap "key.7" Any
+    t =   115.67s     Wait for com.lightwave.budget to idle
+    t =   115.67s     Find the "key.7" Any
+    t =   116.06s     Check for interrupting elements affecting "key.7" Button
+    t =   116.22s     Synthesize event
+    t =   116.54s     Wait for com.lightwave.budget to idle
+    t =   116.55s Waiting 10.0s for "key.5" Any to exist
+    t =   117.55s     Checking `Expect predicate `existsNoRetry == 1` for object "key.5" Any`
+    t =   117.56s         Checking existence of `"key.5" Any`
+    t =   117.89s Tap "key.5" Any
+    t =   117.89s     Wait for com.lightwave.budget to idle
+    t =   117.89s     Find the "key.5" Any
+    t =   118.49s     Check for interrupting elements affecting "key.5" Button
+    t =   118.73s     Synthesize event
+    t =   119.05s     Wait for com.lightwave.budget to idle
+    t =   119.05s Waiting 10.0s for "add.save" Any to exist
+    t =   120.07s     Checking `Expect predicate `existsNoRetry == 1` for object "add.save" Any`
+    t =   120.07s         Checking existence of `"add.save" Any`
+    t =   120.79s Tap "add.save" Any
+    t =   120.79s     Wait for com.lightwave.budget to idle
+    t =   120.79s     Find the "add.save" Any
+    t =   121.38s     Check for interrupting elements affecting "add.save" Button
+    t =   121.62s     Synthesize event
+    t =   121.95s     Wait for com.lightwave.budget to idle
+    t =   122.55s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   123.57s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   123.58s         Checking existence of `"celebrate.ok" Any`
+    t =   125.83s         Capturing element debug description
+    t =   125.83s     Checking existence of `"celebrate.ok" Any`
+    t =   129.06s Collecting debug information to assist test failure triage
+    t =   129.07s     Requesting snapshot of accessibility hierarchy for app with pid 16199
+    t =   129.23s Waiting 10.0s for "add.fab" Any to exist
+    t =   130.25s     Checking `Expect predicate `existsNoRetry == 1` for object "add.fab" Any`
+    t =   130.25s         Checking existence of `"add.fab" Any`
+    t =   130.45s Tap "add.fab" Any
+    t =   130.45s     Wait for com.lightwave.budget to idle
+    t =   130.46s     Find the "add.fab" Any
+    t =   130.72s     Check for interrupting elements affecting "add.fab" Button
+    t =   131.07s     Synthesize event
+    t =   131.51s     Wait for com.lightwave.budget to idle
+    t =   131.69s Waiting 10.0s for "chip.Eating out" Any to exist
+    t =   132.73s     Checking `Expect predicate `existsNoRetry == 1` for object "chip.Eating out" Any`
+    t =   132.74s         Checking existence of `"chip.Eating out" Any`
+    t =   133.69s Tap "chip.Eating out" Any
+    t =   133.69s     Wait for com.lightwave.budget to idle
+    t =   133.69s     Find the "chip.Eating out" Any
+    t =   133.93s     Check for interrupting elements affecting "chip.Eating out" Button
+    t =   134.05s     Synthesize event
+    t =   134.37s     Wait for com.lightwave.budget to idle
+    t =   134.38s Waiting 10.0s for "add.note" TextField to exist
+    t =   135.41s     Checking `Expect predicate `existsNoRetry == 1` for object "add.note" TextField`
+    t =   135.41s         Checking existence of `"add.note" TextField`
+    t =   135.57s Tap "add.note" TextField
+    t =   135.57s     Wait for com.lightwave.budget to idle
+    t =   135.57s     Find the "add.note" TextField
+    t =   135.70s     Check for interrupting elements affecting "add.note" TextField
+    t =   135.85s     Synthesize event
+    t =   136.31s     Wait for com.lightwave.budget to idle
+    t =   136.93s Type 'Ramen night
+' into "add.note" TextField
+    t =   136.93s     Wait for com.lightwave.budget to idle
+    t =   136.94s     Find the "add.note" TextField
+    t =   137.17s     Check for interrupting elements affecting "add.note" TextField
+    t =   137.28s     Synthesize event
+    t =   137.72s     Wait for com.lightwave.budget to idle
+    t =   138.42s Waiting 10.0s for "key.1" Any to exist
+    t =   139.43s     Checking `Expect predicate `existsNoRetry == 1` for object "key.1" Any`
+    t =   139.43s         Checking existence of `"key.1" Any`
+    t =   139.67s Tap "key.1" Any
+    t =   139.67s     Wait for com.lightwave.budget to idle
+    t =   139.68s     Find the "key.1" Any
+    t =   139.95s     Check for interrupting elements affecting "key.1" Button
+    t =   140.17s     Synthesize event
+    t =   140.50s     Wait for com.lightwave.budget to idle
+    t =   140.51s Waiting 10.0s for "key.8" Any to exist
+    t =   141.57s     Checking `Expect predicate `existsNoRetry == 1` for object "key.8" Any`
+    t =   141.57s         Checking existence of `"key.8" Any`
+    t =   142.02s Tap "key.8" Any
+    t =   142.02s     Wait for com.lightwave.budget to idle
+    t =   142.02s     Find the "key.8" Any
+    t =   142.30s     Check for interrupting elements affecting "key.8" Button
+    t =   142.58s     Synthesize event
+    t =   142.96s     Wait for com.lightwave.budget to idle
+    t =   143.00s Waiting 10.0s for "key.dot" Any to exist
+    t =   144.04s     Checking `Expect predicate `existsNoRetry == 1` for object "key.dot" Any`
+    t =   144.04s         Checking existence of `"key.dot" Any`
+    t =   144.91s Tap "key.dot" Any
+    t =   144.91s     Wait for com.lightwave.budget to idle
+    t =   144.92s     Find the "key.dot" Any
+    t =   145.54s     Check for interrupting elements affecting "key.dot" Button
+    t =   145.80s     Synthesize event
+    t =   146.17s     Wait for com.lightwave.budget to idle
+    t =   146.18s Waiting 10.0s for "key.5" Any to exist
+    t =   147.22s     Checking `Expect predicate `existsNoRetry == 1` for object "key.5" Any`
+    t =   147.23s         Checking existence of `"key.5" Any`
+    t =   148.05s Tap "key.5" Any
+    t =   148.05s     Wait for com.lightwave.budget to idle
+    t =   148.05s     Find the "key.5" Any
+    t =   148.79s     Check for interrupting elements affecting "key.5" Button
+    t =   149.03s     Synthesize event
+    t =   149.38s     Wait for com.lightwave.budget to idle
+    t =   149.38s Waiting 10.0s for "key.0" Any to exist
+    t =   150.42s     Checking `Expect predicate `existsNoRetry == 1` for object "key.0" Any`
+    t =   150.42s         Checking existence of `"key.0" Any`
+    t =   151.25s Tap "key.0" Any
+    t =   151.25s     Wait for com.lightwave.budget to idle
+    t =   151.28s     Find the "key.0" Any
+    t =   152.33s     Check for interrupting elements affecting "key.0" Button
+    t =   152.59s     Synthesize event
+    t =   152.93s     Wait for com.lightwave.budget to idle
+    t =   154.19s Added attachment named '04-add-spend'
+    t =   154.19s Waiting 10.0s for "add.save" Any to exist
+    t =   155.22s     Checking `Expect predicate `existsNoRetry == 1` for object "add.save" Any`
+    t =   155.22s         Checking existence of `"add.save" Any`
+    t =   155.48s Tap "add.save" Any
+    t =   155.48s     Wait for com.lightwave.budget to idle
+    t =   155.48s     Find the "add.save" Any
+    t =   155.76s     Check for interrupting elements affecting "add.save" Button
+    t =   155.93s     Synthesize event
+    t =   156.25s     Wait for com.lightwave.budget to idle
+    t =   156.38s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   157.43s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   157.44s         Checking existence of `"celebrate.ok" Any`
+    t =   158.36s         Capturing element debug description
+    t =   158.43s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   158.43s         Checking existence of `"celebrate.ok" Any`
+    t =   159.00s         Capturing element debug description
+    t =   159.39s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   159.39s         Checking existence of `"celebrate.ok" Any`
+    t =   159.69s         Capturing element debug description
+    t =   159.70s     Checking existence of `"celebrate.ok" Any`
+    t =   160.27s Collecting debug information to assist test failure triage
+    t =   160.27s     Requesting snapshot of accessibility hierarchy for app with pid 16199
+    t =   160.40s Waiting 10.0s for "add.fab" Any to exist
+    t =   161.43s     Checking `Expect predicate `existsNoRetry == 1` for object "add.fab" Any`
+    t =   161.43s         Checking existence of `"add.fab" Any`
+    t =   161.67s Tap "add.fab" Any
+    t =   161.67s     Wait for com.lightwave.budget to idle
+    t =   161.67s     Find the "add.fab" Any
+    t =   161.80s     Check for interrupting elements affecting "add.fab" Button
+    t =   161.93s     Synthesize event
+    t =   162.25s     Wait for com.lightwave.budget to idle
+    t =   162.46s Waiting 10.0s for "chip.Transport" Any to exist
+    t =   163.49s     Checking `Expect predicate `existsNoRetry == 1` for object "chip.Transport" Any`
+    t =   163.50s         Checking existence of `"chip.Transport" Any`
+    t =   163.96s Tap "chip.Transport" Any
+    t =   163.96s     Wait for com.lightwave.budget to idle
+    t =   163.97s     Find the "chip.Transport" Any
+    t =   164.36s     Check for interrupting elements affecting "chip.Transport" Button
+    t =   164.55s     Synthesize event
+    t =   164.90s     Wait for com.lightwave.budget to idle
+    t =   164.91s Waiting 10.0s for "add.note" TextField to exist
+    t =   165.93s     Checking `Expect predicate `existsNoRetry == 1` for object "add.note" TextField`
+    t =   165.93s         Checking existence of `"add.note" TextField`
+    t =   166.61s Tap "add.note" TextField
+    t =   166.61s     Wait for com.lightwave.budget to idle
+    t =   166.70s     Find the "add.note" TextField
+    t =   167.43s     Check for interrupting elements affecting "add.note" TextField
+    t =   168.01s     Synthesize event
+    t =   169.01s     Wait for com.lightwave.budget to idle
+    t =   169.72s Type 'Bus pass top-up
+' into "add.note" TextField
+    t =   169.72s     Wait for com.lightwave.budget to idle
+    t =   169.84s     Find the "add.note" TextField
+    t =   173.41s     Check for interrupting elements affecting "add.note" TextField
+    t =   175.12s     Synthesize event
+    t =   175.97s     Wait for com.lightwave.budget to idle
+    t =   176.44s Waiting 10.0s for "key.1" Any to exist
+    t =   177.45s     Checking `Expect predicate `existsNoRetry == 1` for object "key.1" Any`
+    t =   177.45s         Checking existence of `"key.1" Any`
+    t =   184.09s Tap "key.1" Any
+    t =   184.09s     Wait for com.lightwave.budget to idle
+    t =   184.09s     Find the "key.1" Any
+    t =   209.25s     Check for interrupting elements affecting "key.1" Button
+    t =   210.11s     Synthesize event
+    t =   210.63s     Wait for com.lightwave.budget to idle
+    t =   210.66s Waiting 10.0s for "key.2" Any to exist
+    t =   211.67s     Checking `Expect predicate `existsNoRetry == 1` for object "key.2" Any`
+    t =   211.67s         Checking existence of `"key.2" Any`
+    t =   212.62s Tap "key.2" Any
+    t =   212.62s     Wait for com.lightwave.budget to idle
+    t =   212.66s     Find the "key.2" Any
+    t =   213.38s     Check for interrupting elements affecting "key.2" Button
+    t =   213.82s     Synthesize event
+    t =   214.28s     Wait for com.lightwave.budget to idle
+    t =   214.31s Waiting 10.0s for "add.save" Any to exist
+    t =   215.32s     Checking `Expect predicate `existsNoRetry == 1` for object "add.save" Any`
+    t =   215.33s         Checking existence of `"add.save" Any`
+    t =   216.30s Tap "add.save" Any
+    t =   216.30s     Wait for com.lightwave.budget to idle
+    t =   216.30s     Find the "add.save" Any
+    t =   216.84s     Check for interrupting elements affecting "add.save" Button
+    t =   217.17s     Synthesize event
+    t =   217.55s     Wait for com.lightwave.budget to idle
+    t =   218.40s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   219.44s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   219.44s         Checking existence of `"celebrate.ok" Any`
+    t =   220.65s         Capturing element debug description
+    t =   221.40s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   221.40s         Checking existence of `"celebrate.ok" Any`
+    t =   221.68s         Capturing element debug description
+    t =   221.68s     Checking existence of `"celebrate.ok" Any`
+    t =   223.41s Collecting debug information to assist test failure triage
+    t =   223.41s     Requesting snapshot of accessibility hierarchy for app with pid 16199
+    t =   225.04s Added attachment named '06-home'
+    t =   225.07s Swipe up Target Application 'com.lightwave.budget'
+    t =   225.07s     Wait for com.lightwave.budget to idle
+    t =   225.08s     Find the Target Application 'com.lightwave.budget'
+    t =   225.22s     Check for interrupting elements affecting "Budget" Application
+    t =   225.40s     Synthesize event
+    t =   225.85s     Wait for com.lightwave.budget to idle
+    t =   229.43s Added attachment named '07-home-envelopes'
+    t =   229.53s Swipe down Target Application 'com.lightwave.budget'
+    t =   229.54s     Wait for com.lightwave.budget to idle
+    t =   229.60s     Find the Target Application 'com.lightwave.budget'
+    t =   230.29s     Check for interrupting elements affecting "Budget" Application
+    t =   230.54s     Synthesize event
+    t =   230.98s     Wait for com.lightwave.budget to idle
+    t =   232.43s Tap "Activity" Button
+    t =   232.43s     Wait for com.lightwave.budget to idle
+    t =   232.45s     Find the "Activity" Button
+    t =   232.69s     Check for interrupting elements affecting "list.bullet.rectangle.fill" Button
+    t =   232.90s     Synthesize event
+    t =   233.28s     Wait for com.lightwave.budget to idle
+    t =   236.57s Added attachment named '08-activity'
+    t =   236.58s Tap "Jars" Button
+    t =   236.58s     Wait for com.lightwave.budget to idle
+    t =   236.58s     Find the "Jars" Button
+    t =   236.82s     Check for interrupting elements affecting "heart.circle.fill" Button
+    t =   237.08s     Synthesize event
+    t =   237.42s     Wait for com.lightwave.budget to idle
+    t =   238.98s Waiting 10.0s for "jars.new" Any to exist
+    t =   240.02s     Checking `Expect predicate `existsNoRetry == 1` for object "jars.new" Any`
+    t =   240.02s         Checking existence of `"jars.new" Any`
+    t =   240.59s Tap "jars.new" Any
+    t =   240.59s     Wait for com.lightwave.budget to idle
+    t =   240.60s     Find the "jars.new" Any
+    t =   241.01s     Check for interrupting elements affecting "jars.new" Other
+    t =   241.14s     Synthesize event
+    t =   241.48s     Wait for com.lightwave.budget to idle
+    t =   242.53s Waiting 10.0s for "goal.name" TextField to exist
+    t =   243.57s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.name" TextField`
+    t =   243.57s         Checking existence of `"goal.name" TextField`
+    t =   243.79s Tap "goal.name" TextField
+    t =   243.79s     Wait for com.lightwave.budget to idle
+    t =   243.80s     Find the "goal.name" TextField
+    t =   244.00s     Check for interrupting elements affecting "goal.name" TextField
+    t =   244.08s     Synthesize event
+    t =   244.40s     Wait for com.lightwave.budget to idle
+    t =   245.30s Type 'Japan trip
+' into "goal.name" TextField
+    t =   245.30s     Wait for com.lightwave.budget to idle
+    t =   245.40s     Find the "goal.name" TextField
+    t =   245.88s     Check for interrupting elements affecting "goal.name" TextField
+    t =   246.10s     Synthesize event
+    t =   246.60s     Wait for com.lightwave.budget to idle
+    t =   247.34s Waiting 10.0s for "emoji.✈️" Any to exist
+    t =   248.35s     Checking `Expect predicate `existsNoRetry == 1` for object "emoji.✈️" Any`
+    t =   248.35s         Checking existence of `"emoji.✈️" Any`
+    t =   249.49s Tap "emoji.✈️" Any
+    t =   249.49s     Wait for com.lightwave.budget to idle
+    t =   249.51s     Find the "emoji.✈️" Any
+    t =   250.44s     Check for interrupting elements affecting "emoji.✈️" Button
+    t =   250.59s     Synthesize event
+    t =   250.91s     Wait for com.lightwave.budget to idle
+    t =   250.92s Waiting 10.0s for "goal.target" TextField to exist
+    t =   251.97s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.target" TextField`
+    t =   251.97s         Checking existence of `"goal.target" TextField`
+    t =   252.06s Tap "goal.target" TextField
+    t =   252.06s     Wait for com.lightwave.budget to idle
+    t =   252.07s     Find the "goal.target" TextField
+    t =   252.15s     Check for interrupting elements affecting "goal.target" TextField
+    t =   252.23s     Synthesize event
+    t =   252.59s     Wait for com.lightwave.budget to idle
+    t =   253.00s Type '1500' into "goal.target" TextField
+    t =   253.00s     Wait for com.lightwave.budget to idle
+    t =   253.00s     Find the "goal.target" TextField
+    t =   253.27s     Check for interrupting elements affecting "goal.target" TextField
+    t =   253.42s     Synthesize event
+    t =   253.74s     Wait for com.lightwave.budget to idle
+    t =   254.34s Waiting 10.0s for "goal.save" Any to exist
+    t =   255.36s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.save" Any`
+    t =   255.36s         Checking existence of `"goal.save" Any`
+    t =   255.53s Tap "goal.save" Any
+    t =   255.53s     Wait for com.lightwave.budget to idle
+    t =   255.53s     Find the "goal.save" Any
+    t =   255.79s     Check for interrupting elements affecting "goal.save" Other
+    t =   256.01s     Synthesize event
+    t =   256.47s     Wait for com.lightwave.budget to idle
+    t =   257.25s Waiting 10.0s for "jar.Japan trip" Any to exist
+    t =   258.30s     Checking `Expect predicate `existsNoRetry == 1` for object "jar.Japan trip" Any`
+    t =   258.31s         Checking existence of `"jar.Japan trip" Any`
+    t =   258.62s Tap "jar.Japan trip" Any
+    t =   258.62s     Wait for com.lightwave.budget to idle
+    t =   258.62s     Find the "jar.Japan trip" Any
+    t =   258.92s     Check for interrupting elements affecting "jar.Japan trip" Button
+    t =   259.08s     Synthesize event
+    t =   259.40s     Wait for com.lightwave.budget to idle
+    t =   259.65s Waiting 10.0s for "jar.add" Any to exist
+    t =   260.71s     Checking `Expect predicate `existsNoRetry == 1` for object "jar.add" Any`
+    t =   260.71s         Checking existence of `"jar.add" Any`
+    t =   261.43s Tap "jar.add" Any
+    t =   261.43s     Wait for com.lightwave.budget to idle
+    t =   261.45s     Find the "jar.add" Any
+    t =   262.13s     Check for interrupting elements affecting "jar.add" Button
+    t =   262.34s     Synthesize event
+    t =   262.67s     Wait for com.lightwave.budget to idle
+    t =   262.72s Waiting 10.0s for "key.3" Any to exist
+    t =   263.76s     Checking `Expect predicate `existsNoRetry == 1` for object "key.3" Any`
+    t =   263.76s         Checking existence of `"key.3" Any`
+    t =   264.65s Tap "key.3" Any
+    t =   264.65s     Wait for com.lightwave.budget to idle
+    t =   264.67s     Find the "key.3" Any
+    t =   265.18s     Check for interrupting elements affecting "key.3" Button
+    t =   265.33s     Synthesize event
+    t =   265.65s     Wait for com.lightwave.budget to idle
+    t =   265.66s Waiting 10.0s for "key.2" Any to exist
+    t =   266.71s     Checking `Expect predicate `existsNoRetry == 1` for object "key.2" Any`
+    t =   266.71s         Checking existence of `"key.2" Any`
+    t =   267.12s Tap "key.2" Any
+    t =   267.12s     Wait for com.lightwave.budget to idle
+    t =   267.13s     Find the "key.2" Any
+    t =   267.70s     Check for interrupting elements affecting "key.2" Button
+    t =   267.88s     Synthesize event
+    t =   268.27s     Wait for com.lightwave.budget to idle
+    t =   268.27s Waiting 10.0s for "key.0" Any to exist
+    t =   269.28s     Checking `Expect predicate `existsNoRetry == 1` for object "key.0" Any`
+    t =   269.28s         Checking existence of `"key.0" Any`
+    t =   269.89s Tap "key.0" Any
+    t =   269.89s     Wait for com.lightwave.budget to idle
+    t =   269.89s     Find the "key.0" Any
+    t =   270.25s     Check for interrupting elements affecting "key.0" Button
+    t =   270.42s     Synthesize event
+    t =   270.73s     Wait for com.lightwave.budget to idle
+    t =   270.74s Waiting 10.0s for "deposit.save" Any to exist
+    t =   271.78s     Checking `Expect predicate `existsNoRetry == 1` for object "deposit.save" Any`
+    t =   271.78s         Checking existence of `"deposit.save" Any`
+    t =   272.08s Tap "deposit.save" Any
+    t =   272.08s     Wait for com.lightwave.budget to idle
+    t =   272.09s     Find the "deposit.save" Any
+    t =   272.40s     Check for interrupting elements affecting "deposit.save" Button
+    t =   272.57s     Synthesize event
+    t =   272.92s     Wait for com.lightwave.budget to idle
+    t =   272.99s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   274.00s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   274.00s         Checking existence of `"celebrate.ok" Any`
+    t =   275.70s Added attachment named '10-badge'
+    t =   275.70s Tap "celebrate.ok" Any
+    t =   275.70s     Wait for com.lightwave.budget to idle
+    t =   275.70s     Find the "celebrate.ok" Any
+    t =   275.77s     Check for interrupting elements affecting "celebrate.ok" Button
+    t =   275.90s     Synthesize event
+    t =   276.22s     Wait for com.lightwave.budget to idle
+    t =   277.24s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   278.28s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   278.29s         Checking existence of `"celebrate.ok" Any`
+    t =   278.67s         Capturing element debug description
+    t =   279.29s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   279.29s         Checking existence of `"celebrate.ok" Any`
+    t =   279.65s         Capturing element debug description
+    t =   280.25s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   280.26s         Checking existence of `"celebrate.ok" Any`
+    t =   280.42s         Capturing element debug description
+    t =   280.42s     Checking existence of `"celebrate.ok" Any`
+    t =   280.60s Collecting debug information to assist test failure triage
+    t =   280.60s     Requesting snapshot of accessibility hierarchy for app with pid 16199
+    t =   282.01s Added attachment named '09-jar'
+    t =   282.02s Tap "Trophies" Button
+    t =   282.02s     Wait for com.lightwave.budget to idle
+    t =   282.03s     Find the "Trophies" Button
+    t =   282.17s     Check for interrupting elements affecting "trophy.fill" Button
+    t =   282.28s     Synthesize event
+    t =   282.67s     Wait for com.lightwave.budget to idle
+    t =   285.60s Added attachment named '11-trophies'
+    t =   285.62s Tear Down
+Test Case '-[BudgetUITests.ScreenshotTour testTour]' passed (286.467 seconds).
+Test Suite 'ScreenshotTour' passed at 2026-12-09 16:05:23.325.
+	 Executed 1 test, with 0 failures (0 unexpected) in 286.467 (286.470) seconds
+Test Suite 'BudgetUITests.xctest' passed at 2026-12-09 16:05:23.327.
+	 Executed 1 test, with 0 failures (0 unexpected) in 286.467 (286.472) seconds
+Test Suite 'All tests' passed at 2026-12-09 16:05:23.327.
+	 Executed 1 test, with 0 failures (0 unexpected) in 286.467 (286.473) seconds
+2026-12-09 16:05:27.810 xcodebuild[3144:13814] [MT] IDETestOperationsObserverDebug: 528.176 elapsed -- Testing started completed.
+2026-12-09 16:05:27.811 xcodebuild[3144:13814] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-09 16:05:27.811 xcodebuild[3144:13814] [MT] IDETestOperationsObserverDebug: 528.176 sec, +528.176 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Budgey-ios/Budgey-ios/build/Shots.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
