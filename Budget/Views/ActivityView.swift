@@ -1,0 +1,132 @@
+import SwiftUI
+import SwiftData
+
+private struct DayGroup: Identifiable {
+    let day: Date
+    let items: [Expense]
+    var id: Date { day }
+    var total: Int { items.reduce(0) { $0 + $1.amount } }
+}
+
+struct ActivityView: View {
+    @Environment(\.modelContext) private var context
+    let expenses: [Expense]
+    let categories: [BudgetCategory]
+    let budget: Int
+
+    private var groups: [DayGroup] {
+        let cal = Calendar.current
+        return Dictionary(grouping: expenses) { cal.startOfDay(for: $0.date) }
+            .map { DayGroup(day: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
+            .sorted { $0.day > $1.day }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    breakdown
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+
+                if expenses.isEmpty {
+                    Section {
+                        VStack(spacing: 10) {
+                            BudgeyView(mood: .sleepy, size: 90)
+                            Text("Nothing logged yet")
+                                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                            Text("Every spend you log shows up here, day by day.")
+                                .font(.system(size: 15, weight: .medium, design: .rounded))
+                                .foregroundStyle(Theme.ink.opacity(0.55))
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                    }
+                    .listRowBackground(Color.clear)
+                }
+
+                ForEach(groups) { group in
+                    Section {
+                        ForEach(group.items) { expense in
+                            ExpenseRow(expense: expense)
+                        }
+                        .onDelete { offsets in
+                            for index in offsets { context.delete(group.items[index]) }
+                            try? context.save()
+                        }
+                    } header: {
+                        HStack {
+                            Text(title(for: group.day))
+                            Spacer()
+                            Text(Money.string(group.total))
+                        }
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                        .textCase(nil)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle("Activity")
+        }
+    }
+
+    private func title(for day: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return "Today" }
+        if cal.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+    }
+
+    private var breakdown: some View {
+        let cal = Calendar.current
+        let month = cal.dateInterval(of: .month, for: .now)
+        let thisMonth = expenses.filter { month?.contains($0.date) ?? false }
+        let total = thisMonth.reduce(0) { $0 + $1.amount }
+        var rows: [(emoji: String, name: String, color: Color, amount: Int)] = categories.map { category in
+            let amount = thisMonth.filter { $0.category == category }.reduce(0) { $0 + $1.amount }
+            return (category.emoji, category.name, Theme.color(category.colorIndex), amount)
+        }
+        let loose = thisMonth.filter { $0.category == nil }.reduce(0) { $0 + $1.amount }
+        if loose > 0 { rows.append(("💸", "No envelope", Theme.lavender, loose)) }
+        let shown = rows.filter { $0.amount > 0 }.sorted { $0.amount > $1.amount }
+
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(Date.now.formatted(.dateTime.month(.wide)))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.ink.opacity(0.5))
+            HStack(alignment: .firstTextBaseline) {
+                Text(Money.string(total))
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                Text("of \(Money.short(budget))")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.ink.opacity(0.5))
+            }
+            if shown.isEmpty {
+                Text("Log a spend to see where your money goes.")
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.ink.opacity(0.55))
+            } else {
+                ForEach(shown.indices, id: \.self) { i in
+                    let row = shown[i]
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text("\(row.emoji) \(row.name)")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                            Spacer()
+                            Text(Money.string(row.amount))
+                                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        }
+                        XPBar(progress: total > 0 ? Double(row.amount) / Double(total) : 0,
+                              colors: [row.color.opacity(0.7), row.color], height: 10)
+                    }
+                }
+            }
+        }
+        .card()
+    }
+}

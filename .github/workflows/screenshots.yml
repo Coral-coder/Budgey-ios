@@ -1,0 +1,119 @@
+# Builds the app for the iOS Simulator, runs the screenshot tour (BudgetUITests/ScreenshotTour.swift),
+# and publishes the screenshots, plus the build log tail on failure, to the ci-shots branch.
+# Nothing here signs, uploads or talks to App Store Connect.
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "marketing/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ${{ vars.SIM_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest release Xcode
+        run: |
+          best=""; best_version=""
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            case "$(echo "$app" | tr '[:upper:]' '[:lower:]')" in *beta*) continue ;; esac
+            version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null) || continue
+            if [ -z "$best_version" ] || [ "$(printf '%s\n%s\n' "$best_version" "$version" | sort -V | tail -1)" = "$version" ]; then
+              best="$app"; best_version="$version"
+            fi
+          done
+          sudo xcode-select -s "$best/Contents/Developer"
+          xcodebuild -version
+          echo "SIM_SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_ENV"
+
+      - name: Generate the project
+        run: |
+          brew install --quiet xcodegen
+          xcodegen generate
+
+      - name: Pick and boot a simulator
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          python3 - "$RUNNER_TEMP/devices.json" <<'PY'
+          import json, os, re, sys
+          sdk = tuple(int(x) for x in os.environ["SIM_SDK"].split(".")[:2])
+          best = None
+          for runtime, devices in json.load(open(sys.argv[1]))["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m:
+                  continue
+              version = (int(m.group(1)), int(m.group(2)))
+              if version > sdk:
+                  continue
+              for d in devices:
+                  name = d["name"]
+                  if not name.startswith("iPhone"):
+                      continue
+                  pref = 3 if re.fullmatch(r"iPhone \d+ Pro", name) else 2 if "Pro" in name and "Max" not in name else 1
+                  score = (version, pref)
+                  if best is None or score > best[0]:
+                      best = (score, d["udid"], name, runtime)
+          if best is None:
+              sys.exit("No iPhone simulator found")
+          print("Using", best[2], best[3])
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"SIM_UDID={best[1]}\nSIM_NAME={best[2]}\n")
+          PY
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl ui "$SIM_UDID" appearance light || true
+          xcrun simctl spawn "$SIM_UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
+          xcrun simctl spawn "$SIM_UDID" defaults write com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool true || true
+          xcrun simctl status_bar "$SIM_UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+
+      - name: Run the screenshot tour
+        run: |
+          mkdir -p build shots
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" xcodebuild test \
+            -project Budget.xcodeproj -scheme Budget \
+            -destination "id=$SIM_UDID" \
+            -resultBundlePath build/Shots.xcresult \
+            > build/xcodebuild.log 2>&1 || {
+              grep -E ': error: |error:|Failed|failed' build/xcodebuild.log | sort -u | head -60
+              tail -120 build/xcodebuild.log
+              exit 1
+            }
+          grep -E 'Test Case|\*\* TEST' build/xcodebuild.log || true
+          ls -la shots
+
+      - name: Publish to the ci-shots branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp shots/*.png "$RUNNER_TEMP/out/" 2>/dev/null || true
+          if [ -f build/xcodebuild.log ]; then
+            grep -E ': error: ' build/xcodebuild.log | sort -u > "$RUNNER_TEMP/out/errors.txt" || true
+            tail -400 build/xcodebuild.log > "$RUNNER_TEMP/out/xcodebuild-tail.log"
+          fi
+          echo "commit=$GITHUB_SHA status=$STATUS simulator=${SIM_NAME:-none}" > "$RUNNER_TEMP/out/RESULT.txt"
+          cd "$RUNNER_TEMP/out"
+          git init -q -b ci-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Screenshots for ${GITHUB_SHA::7} ($STATUS)"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots

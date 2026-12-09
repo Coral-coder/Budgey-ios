@@ -1,0 +1,114 @@
+import XCTest
+
+/// Walks through the app the way a new user would, typing in real entries through the UI,
+/// and saves a screenshot at each stop. Run by .github/workflows/screenshots.yml.
+final class ScreenshotTour: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest-fresh", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func tap(_ id: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        let el = element(id)
+        XCTAssertTrue(el.waitForExistence(timeout: timeout), "Couldn't find \(id)", file: file, line: line)
+        el.tap()
+    }
+
+    private func type(_ text: String, into id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let field = app.textFields[id]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Couldn't find field \(id)", file: file, line: line)
+        field.tap()
+        field.typeText(text)
+    }
+
+    private func keys(_ amount: String) {
+        for ch in amount {
+            tap("key." + (ch == "." ? "dot" : String(ch)))
+        }
+    }
+
+    private func snap(_ name: String) {
+        sleep(1)
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+        }
+    }
+
+    /// Taps through any level-up or badge pop-ups, saving the first one if asked.
+    private func dismissCelebrations(snapFirstAs name: String? = nil) {
+        var first = true
+        while element("celebrate.ok").waitForExistence(timeout: 3) {
+            if first, let name { snap(name) }
+            first = false
+            element("celebrate.ok").tap()
+            sleep(1)
+        }
+    }
+
+    private func addSpend(_ amount: String, _ envelope: String, _ note: String,
+                          snapAs: String? = nil, celebration: String? = nil) {
+        tap("add.fab")
+        tap("chip.\(envelope)")
+        type(note + "\n", into: "add.note")
+        keys(amount)
+        if let snapAs { snap(snapAs) }
+        tap("add.save")
+        dismissCelebrations(snapFirstAs: celebration)
+    }
+
+    func testTour() {
+        XCTAssertTrue(app.textFields["onb.name"].waitForExistence(timeout: 20))
+        snap("01-hello")
+        type("Shellz\n", into: "onb.name")
+        keys("2000")
+        snap("02-budget")
+        tap("onb.next")
+        for envelope in ["Groceries", "Eating out", "Transport", "Fun", "Coffee"] {
+            tap("starter.\(envelope)")
+        }
+        snap("03-envelopes")
+        tap("onb.done")
+        dismissCelebrations()
+
+        addSpend("64.20", "Groceries", "Farmers market", celebration: "05-level-up")
+        addSpend("4.75", "Coffee", "Oat latte")
+        addSpend("18.50", "Eating out", "Ramen night", snapAs: "04-add-spend")
+        addSpend("12", "Transport", "Bus pass top-up")
+        snap("06-home")
+        app.swipeUp()
+        snap("07-home-envelopes")
+        app.swipeDown()
+
+        app.tabBars.buttons["Activity"].tap()
+        snap("08-activity")
+
+        app.tabBars.buttons["Jars"].tap()
+        tap("jars.new")
+        type("Japan trip\n", into: "goal.name")
+        tap("emoji.✈️")
+        type("1500", into: "goal.target")
+        tap("goal.save")
+        tap("jar.Japan trip")
+        tap("jar.add")
+        keys("320")
+        tap("deposit.save")
+        dismissCelebrations(snapFirstAs: "10-badge")
+        snap("09-jar")
+
+        app.tabBars.buttons["Trophies"].tap()
+        snap("11-trophies")
+    }
+}
