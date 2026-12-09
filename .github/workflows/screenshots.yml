@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   shots:
-    runs-on: ${{ vars.SIM_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.SIM_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
