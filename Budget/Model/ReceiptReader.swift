@@ -121,21 +121,70 @@ enum ReceiptReader {
         return date
     }
 
+    /// Labels that introduce the shop's name, as in "Merchant: Joe's Cafe".
+    private static let merchantLabels = ["merchant name", "merchant", "store name", "business name", "business",
+                                         "sold by", "seller", "vendor", "payee", "paid to", "store", "shop"]
+
+    /// Words that only show up on a receipt's field rows (payment, totals, staff, codes), never in a shop's name.
+    private static let fieldWords = ["receipt", "welcome", "thank", "store #", "store#", "tel", "phone", "www", ".com",
+                                     "order", "invoice", "cashier", "register", "transaction", "date", "time",
+                                     "payment", "method", "card", "visa", "mastercard", "amex", "american express",
+                                     "discover", "debit", "credit", "apple pay", "google pay", "contactless",
+                                     "auth", "approval", "approved", "account", "acct", "merchant id", "terminal",
+                                     "address", "subtotal", "sub total", "total", "balance", "change due", "cash",
+                                     "tender", "tip", "gratuity", "server", "guest", "table", "check #", "ticket",
+                                     "qty", "quantity", "tax", "amount", "customer", "reference", "ref #", "batch",
+                                     "signature", "duplicate", "void", "refund", "return policy", "survey"]
+
     static func merchant(in rows: [String]) -> String? {
-        let skipWords = ["receipt", "welcome", "thank", "store #", "store#", "tel", "phone", "www", ".com",
-                         "order", "invoice", "cashier", "register", "transaction", "date", "time"]
-        for row in rows.prefix(6) {
-            let trimmed = row.trimmingCharacters(in: .whitespacesAndNewlines)
-            let lower = trimmed.lowercased()
-            let letters = trimmed.filter(\.isLetter).count
-            let digits = trimmed.filter(\.isNumber).count
-            guard letters >= 3, digits <= letters / 3, trimmed.count <= 40,
-                  !skipWords.contains(where: lower.contains),
-                  amounts(in: trimmed).isEmpty, date(in: trimmed) == nil else { continue }
-            let isShouting = trimmed == trimmed.uppercased()
-            return isShouting ? trimmed.capitalized : trimmed
+        let trimmedRows = rows.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        // A labelled shop name anywhere on the receipt wins: "Merchant: Joe's Cafe".
+        for row in trimmedRows {
+            guard let colon = row.firstIndex(of: ":") else { continue }
+            let label = row[..<colon].lowercased().trimmingCharacters(in: .whitespaces)
+            let value = row[row.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            guard merchantLabels.contains(label), looksLikeName(value) else { continue }
+            return tidy(value)
+        }
+        // Otherwise the shop's name is the first name-like row at the top.
+        for row in trimmedRows.prefix(8) where looksLikeName(row) {
+            return tidy(row)
         }
         return nil
+    }
+
+    /// True for a row that reads like a shop's name, not a field label or a value.
+    static func looksLikeName(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let letters = text.filter(\.isLetter).count
+        let digits = text.filter(\.isNumber).count
+        guard letters >= 3, digits <= letters / 3, text.count <= 40,
+              // A row with a colon is a field ("Payment Method:", "Server: Amy"), not a name.
+              !text.contains(":"),
+              !fieldWords.contains(where: { hasWord($0, in: lower) }),
+              amounts(in: text).isEmpty, date(in: text) == nil else { return false }
+        return true
+    }
+
+    /// Whole-word match, so "tip" doesn't catch "Tipsy Taco", while "Tips", "Thanks" and "walmart.com" still count.
+    private static func hasWord(_ word: String, in text: String) -> Bool {
+        let isWordChar: (Character) -> Bool = { $0.isLetter || $0.isNumber }
+        var start = text.startIndex
+        while let range = text.range(of: word, range: start..<text.endIndex) {
+            start = range.upperBound
+            if let first = word.first, isWordChar(first), range.lowerBound > text.startIndex,
+               isWordChar(text[text.index(before: range.lowerBound)]) { continue }
+            if let last = word.last, isWordChar(last) {
+                let tail = String(text[range.upperBound...].prefix(while: isWordChar))
+                guard ["", "s", "es", "ed"].contains(tail) else { continue }
+            }
+            return true
+        }
+        return false
+    }
+
+    private static func tidy(_ text: String) -> String {
+        text == text.uppercased() ? text.capitalized : text
     }
 }
 

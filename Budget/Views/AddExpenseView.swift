@@ -9,7 +9,13 @@ import VisionKit
 struct AddExpenseView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    let categories: [BudgetCategory]
+    /// A spend that's already logged, to change or delete. Nil for a new spend.
+    var existing: Expense? = nil
+
+    // Read here, not handed in, so an envelope made from this screen shows up at once.
+    @Query(sort: \BudgetCategory.createdAt) private var categories: [BudgetCategory]
+    @State private var showNewEnvelope = false
+    @State private var confirmDelete = false
 
     @State private var entry = AmountEntry()
     @State private var selected: BudgetCategory?
@@ -53,9 +59,7 @@ struct AddExpenseView: View {
                 }
 
                 if categories.isEmpty {
-                    Text("Tip: make envelopes on the Home tab to sort your spending.")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.ink.opacity(0.55))
+                    newEnvelopeChip
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
                         ForEach(categories) { category in
@@ -80,6 +84,7 @@ struct AddExpenseView: View {
                             .buttonStyle(SquishyButtonStyle())
                             .accessibilityIdentifier("chip.\(category.name)")
                         }
+                        newEnvelopeChip
                     }
                 }
 
@@ -99,7 +104,7 @@ struct AddExpenseView: View {
                 Button {
                     save()
                 } label: {
-                    Text("Log it!  +\(GameEngine.xpPerSpend) XP")
+                    Text(existing == nil ? "Log it!  +\(GameEngine.xpPerSpend) XP" : "Save changes")
                 }
                 .buttonStyle(BigButtonStyle(color: entry.cents > 0 ? Theme.pink : Theme.pink.opacity(0.45)))
                 .disabled(entry.cents == 0)
@@ -108,15 +113,31 @@ struct AddExpenseView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 10)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("New spend")
+            .navigationTitle(existing == nil ? "New spend" : "Edit spend")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                if existing != nil {
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button(role: .destructive) {
+                            confirmDelete = true
+                        } label: {
+                            Label("Delete spend", systemImage: "trash")
+                        }
+                        .accessibilityIdentifier("add.delete")
+                    }
+                }
             }
-            .onAppear {
-                if selected == nil { selected = categories.first }
+            .onAppear(perform: fill)
+            .sheet(isPresented: $showNewEnvelope) {
+                CategoryEditorView(category: nil) { made in
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { selected = made }
+                }
+            }
+            .confirmationDialog("Delete this spend?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { deleteExisting() }
             }
             .confirmationDialog("Scan a receipt", isPresented: $askSource, titleVisibility: .hidden) {
                 #if !targetEnvironment(macCatalyst)
@@ -169,6 +190,47 @@ struct AddExpenseView: View {
                 }
             }
         }
+    }
+
+    private var newEnvelopeChip: some View {
+        Button {
+            showNewEnvelope = true
+        } label: {
+            Label("New envelope", systemImage: "plus")
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .padding(.horizontal, 6)
+                .background(Capsule().fill(Color.white))
+                .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+                .foregroundStyle(Theme.ink.opacity(0.75))
+        }
+        .buttonStyle(SquishyButtonStyle())
+        .accessibilityIdentifier("add.newEnvelope")
+    }
+
+    /// Opens with the logged spend's details when editing, or the first envelope for a new spend.
+    private func fill() {
+        guard let existing else {
+            if selected == nil { selected = categories.first }
+            return
+        }
+        guard entry.cents == 0 else { return }
+        entry = AmountEntry(text: String(format: "%d.%02d", existing.amount / 100, existing.amount % 100))
+        selected = existing.category
+        note = existing.note
+        date = existing.date
+        source = existing.source
+    }
+
+    private func deleteExisting() {
+        guard let existing else { return }
+        context.delete(existing)
+        try? context.save()
+        Haptics.success()
+        dismiss()
     }
 
     private var suggestedLabel: String? {
@@ -263,13 +325,29 @@ struct AddExpenseView: View {
 
     private func save() {
         let cal = Calendar.current
-        let when = cal.isDateInToday(date) ? Date() : date
-        let expense = Expense(amount: entry.cents, note: note.trimmingCharacters(in: .whitespacesAndNewlines), date: when)
-        if case .done = scan {
-            expense.scanned = true
-            expense.source = source
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let when: Date
+        let expense: Expense
+        if let existing {
+            // Keep the spend's own time unless its day was changed.
+            when = cal.isDate(date, inSameDayAs: existing.date) ? existing.date : date
+            expense = existing
+            expense.amount = entry.cents
+            expense.note = trimmedNote
+            expense.date = when
+            if case .done = scan {
+                expense.scanned = true
+                expense.source = source
+            }
+        } else {
+            when = cal.isDateInToday(date) ? Date() : date
+            expense = Expense(amount: entry.cents, note: trimmedNote, date: when)
+            if case .done = scan {
+                expense.scanned = true
+                expense.source = source
+            }
+            context.insert(expense)
         }
-        context.insert(expense)
         expense.category = selected
         // Spending on a day takes back that day's no-spend claim.
         let day = cal.startOfDay(for: when)
@@ -288,6 +366,8 @@ struct CategoryEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let category: BudgetCategory?
+    /// Hands back a newly made envelope, so the spend screen can pick it.
+    var onCreate: ((BudgetCategory) -> Void)? = nil
 
     @State private var name = ""
     @State private var emoji = "🛒"
@@ -296,7 +376,14 @@ struct CategoryEditorView: View {
     @State private var confirmDelete = false
 
     static let emojis = ["🛒", "🍜", "🚗", "🎮", "🛍️", "💡", "☕", "🐾", "💊", "🎁", "🏠", "✈️",
-                         "📚", "🎬", "💅", "🍔", "🧸", "🏋️", "🎵", "🌱", "👶", "🍷", "⛽", "📱"]
+                         "📚", "🎬", "💅", "🍔", "🧸", "🏋️", "🎵", "🌱", "👶", "🍷", "⛽", "📱",
+                         "🧺", "🧴", "🧾", "🔧", "🎓", "💼"]
+
+    /// Names to start from when making an envelope. Tapping one fills the name and emoji.
+    static let ideas: [(name: String, emoji: String)] = [
+        ("Other necessities", "🧺"), ("Household", "🏠"), ("Personal care", "🧴"), ("Kids", "👶"),
+        ("Subscriptions", "📱"), ("Car", "🔧"), ("School", "🎓"), ("Work", "💼"),
+    ]
 
     var body: some View {
         NavigationStack {
@@ -307,6 +394,34 @@ struct CategoryEditorView: View {
                         .frame(width: 110, height: 110)
                         .background(Circle().fill(Theme.color(colorIndex).opacity(0.4)))
                         .padding(.top, 8)
+                    if category == nil {
+                        VStack(alignment: .leading, spacing: 8) {
+                            FieldLabel(text: "Ideas")
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(Self.ideas, id: \.name) { idea in
+                                        Button {
+                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                                name = idea.name
+                                                emoji = idea.emoji
+                                            }
+                                        } label: {
+                                            Text("\(idea.emoji) \(idea.name)")
+                                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                                .padding(.vertical, 8)
+                                                .padding(.horizontal, 12)
+                                                .background(Capsule().fill(name == idea.name ? Theme.color(colorIndex) : Color.white))
+                                                .overlay(Capsule().stroke(Theme.color(colorIndex), lineWidth: 2))
+                                                .foregroundStyle(Theme.ink)
+                                        }
+                                        .buttonStyle(SquishyButtonStyle())
+                                        .accessibilityIdentifier("idea.\(idea.name)")
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         FieldLabel(text: "Name")
                         TextField("Groceries", text: $name)
@@ -389,7 +504,12 @@ struct CategoryEditorView: View {
             category.colorIndex = colorIndex
             category.monthlyLimit = limit
         } else {
-            context.insert(BudgetCategory(name: trimmed, emoji: emoji, colorIndex: colorIndex, monthlyLimit: limit))
+            let made = BudgetCategory(name: trimmed, emoji: emoji, colorIndex: colorIndex, monthlyLimit: limit)
+            context.insert(made)
+            try? context.save()
+            onCreate?(made)
+            dismiss()
+            return
         }
         try? context.save()
         dismiss()

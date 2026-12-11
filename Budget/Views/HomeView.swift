@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var showNewEnvelope = false
     @State private var editing: BudgetCategory?
+    @State private var editingSpend: Expense?
     @State private var zenTick = 0
 
     private var todaysSpends: [Expense] {
@@ -47,7 +48,8 @@ struct HomeView: View {
             .background(Theme.background.ignoresSafeArea())
             .overlay(alignment: .bottomTrailing) { addButton }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showAdd) { AddExpenseView(categories: categories) }
+            .sheet(isPresented: $showAdd) { AddExpenseView() }
+            .sheet(item: $editingSpend) { expense in AddExpenseView(existing: expense) }
             .sheet(isPresented: $showSettings) { SettingsView(profile: profile) }
             .sheet(isPresented: $showNewEnvelope) { CategoryEditorView(category: nil) }
             .sheet(item: $editing) { category in CategoryEditorView(category: category) }
@@ -231,15 +233,27 @@ struct HomeView: View {
             SectionTitle(text: "Today")
             VStack(spacing: 12) {
                 ForEach(todaysSpends) { expense in
-                    ExpenseRow(expense: expense)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                context.delete(expense)
-                                try? context.save()
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
+                    Button {
+                        editingSpend = expense
+                    } label: {
+                        ExpenseRow(expense: expense)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("spend.\(expense.note)")
+                    .contextMenu {
+                        Button {
+                            editingSpend = expense
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
                         }
+                        Button(role: .destructive) {
+                            context.delete(expense)
+                            try? context.save()
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
                 }
             }
             .card(padding: 14)

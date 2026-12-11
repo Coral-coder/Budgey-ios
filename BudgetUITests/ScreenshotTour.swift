@@ -116,6 +116,21 @@ final class ScreenshotTour: XCTestCase {
         addSpend("6", "Transport", "Bus fare")
         snap("06-home")
 
+        // Fix a spend after it's logged: open it, make an "Other necessities" envelope and move it there.
+        tap("spend.Bus fare")
+        XCTAssertTrue(app.buttons["Save changes"].waitForExistence(timeout: 10), "The spend didn't open for editing")
+        tap("add.newEnvelope")
+        tap("idea.Other necessities")
+        snap("14-new-envelope")
+        tap("envelope.save")
+        XCTAssertTrue(element("chip.Other necessities").waitForExistence(timeout: 10), "The new envelope isn't on the spend screen")
+        snap("15-edit-spend")
+        tap("add.save")
+        dismissCelebrations()
+        let moved = element("spend.Bus fare")
+        XCTAssertTrue(moved.waitForExistence(timeout: 10), "The edited spend is missing")
+        XCTAssertTrue(moved.label.contains("Other necessities"), "The spend didn't move: \(moved.label)")
+
         // Import a PDF receipt, an order email and a bank CSV in one go.
         if ProcessInfo.processInfo.environment["IMPORT_FIXTURES"] != nil {
             tap("home.import")

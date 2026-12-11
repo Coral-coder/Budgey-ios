@@ -13,6 +13,7 @@ struct ActivityView: View {
     let expenses: [Expense]
     let categories: [BudgetCategory]
     let budget: Int
+    @State private var editingSpend: Expense?
 
     private var groups: [DayGroup] {
         let cal = Calendar.current
@@ -51,7 +52,14 @@ struct ActivityView: View {
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.items) { expense in
-                            ExpenseRow(expense: expense)
+                            Button {
+                                editingSpend = expense
+                            } label: {
+                                ExpenseRow(expense: expense)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("activity.spend.\(expense.note)")
                         }
                         .onDelete { offsets in
                             for index in offsets { context.delete(group.items[index]) }
@@ -72,6 +80,7 @@ struct ActivityView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Activity")
+            .sheet(item: $editingSpend) { expense in AddExpenseView(existing: expense) }
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {

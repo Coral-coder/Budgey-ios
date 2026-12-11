@@ -12,6 +12,7 @@ struct OnboardingView: View {
     static let starters: [(name: String, emoji: String)] = [
         ("Groceries", "🛒"), ("Eating out", "🍜"), ("Transport", "🚗"), ("Fun", "🎮"), ("Shopping", "🛍️"),
         ("Bills", "💡"), ("Coffee", "☕"), ("Pets", "🐾"), ("Health", "💊"), ("Gifts", "🎁"),
+        ("Other necessities", "🧺"),
     ]
 
     var body: some View {
