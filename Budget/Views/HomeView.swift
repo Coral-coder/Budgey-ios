@@ -81,6 +81,21 @@ struct HomeView: View {
                 .accessibilityIdentifier("home.streak")
             Pill(text: "Lv \(game.level)", systemImage: "star.fill", color: Theme.lemon)
             Button {
+                if let files = AppFlags.testImports {
+                    AppRouter.shared.pendingImports = files
+                } else {
+                    AppRouter.shared.showImportPicker = true
+                }
+            } label: {
+                Image(systemName: "tray.and.arrow.down.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.ink.opacity(0.55))
+                    .frame(width: 38, height: 38)
+                    .background(Circle().fill(Color.white))
+            }
+            .accessibilityLabel("Import receipts")
+            .accessibilityIdentifier("home.import")
+            Button {
                 showSettings = true
             } label: {
                 Image(systemName: "gearshape.fill")

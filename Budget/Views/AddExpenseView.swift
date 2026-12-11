@@ -2,7 +2,9 @@ import UIKit
 import SwiftUI
 import SwiftData
 import PhotosUI
+#if !targetEnvironment(macCatalyst)
 import VisionKit
+#endif
 
 struct AddExpenseView: View {
     @Environment(\.modelContext) private var context
@@ -21,6 +23,8 @@ struct AddExpenseView: View {
     @State private var showCamera = false
     @State private var showPhotos = false
     @State private var photoItem: PhotosPickerItem?
+    @State private var showFiles = false
+    @State private var source = ""
 
     var body: some View {
         NavigationStack {
@@ -115,12 +119,17 @@ struct AddExpenseView: View {
                 if selected == nil { selected = categories.first }
             }
             .confirmationDialog("Scan a receipt", isPresented: $askSource, titleVisibility: .hidden) {
+                #if !targetEnvironment(macCatalyst)
                 if VNDocumentCameraViewController.isSupported {
                     Button("Take a photo") { showCamera = true }
                 }
+                #endif
                 Button("Choose from Photos") { choosePhoto() }
                     .accessibilityIdentifier("scan.photos")
+                Button("Import a PDF, email or screenshot") { showFiles = true }
+                    .accessibilityIdentifier("scan.files")
             }
+            #if !targetEnvironment(macCatalyst)
             .fullScreenCover(isPresented: $showCamera) {
                 DocumentCamera { image in
                     showCamera = false
@@ -129,6 +138,23 @@ struct AddExpenseView: View {
                     showCamera = false
                 }
                 .ignoresSafeArea()
+            }
+            #endif
+            .fileImporter(isPresented: $showFiles, allowedContentTypes: ReceiptImporter.contentTypes,
+                          allowsMultipleSelection: true) { result in
+                guard case .success(let urls) = result, !urls.isEmpty else { return }
+                if urls.count > 1 {
+                    // Several receipts go to the review list, where they're logged together.
+                    dismiss()
+                    AppRouter.shared.pendingImports.append(contentsOf: urls)
+                } else {
+                    readFile(urls[0])
+                }
+            }
+            .onDrop(of: ReceiptImporter.contentTypes, isTargeted: nil) { providers in
+                guard let provider = providers.first else { return false }
+                readDropped(provider)
+                return true
             }
             .photosPicker(isPresented: $showPhotos, selection: $photoItem, matching: .images)
             .onChange(of: photoItem) { _, item in
@@ -163,9 +189,57 @@ struct AddExpenseView: View {
         showPhotos = true
     }
 
+    private func readFile(_ url: URL) {
+        receiptImage = nil
+        withAnimation { scan = .reading }
+        Task {
+            do {
+                let items = try await ReceiptImporter.read(url: url)
+                if items.count > 1 {
+                    dismiss()
+                    AppRouter.shared.pendingImports.append(url)
+                    return
+                }
+                if let item = items.first { apply(item) }
+            } catch {
+                withAnimation { scan = .failed(error.localizedDescription) }
+            }
+        }
+    }
+
+    private func readDropped(_ provider: NSItemProvider) {
+        receiptImage = nil
+        withAnimation { scan = .reading }
+        Task {
+            do {
+                if let item = try await DropReader.read(provider).first { apply(item) }
+            } catch {
+                withAnimation { scan = .failed(error.localizedDescription) }
+            }
+        }
+    }
+
+    private func apply(_ item: ImportedReceipt) {
+        receiptImage = item.preview
+        source = item.kind.rawValue
+        let receipt = item.receipt
+        let suggestion = CategoryGuesser.suggest(for: receipt, categories: categories, history: history)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+            if let total = receipt.total {
+                entry = AmountEntry(text: String(format: "%d.%02d", total / 100, total % 100))
+            }
+            if let merchant = receipt.merchant { note = merchant }
+            if let day = receipt.date { date = day }
+            if let suggestion { selected = suggestion }
+            scan = .done(receipt, suggested: suggestion?.name)
+        }
+        Haptics.success()
+    }
+
     private func read(_ original: UIImage) {
         let image = original.preparedForReading()
         receiptImage = image
+        source = ""
         withAnimation { scan = .reading }
         Task {
             guard let cg = image.cgImage, let receipt = try? await ReceiptReader.read(cg),
@@ -183,7 +257,7 @@ struct AddExpenseView: View {
                 if let suggestion { selected = suggestion }
                 scan = .done(receipt, suggested: suggestion?.name)
             }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            Haptics.success()
         }
     }
 
@@ -191,7 +265,10 @@ struct AddExpenseView: View {
         let cal = Calendar.current
         let when = cal.isDateInToday(date) ? Date() : date
         let expense = Expense(amount: entry.cents, note: note.trimmingCharacters(in: .whitespacesAndNewlines), date: when)
-        if case .done = scan { expense.scanned = true }
+        if case .done = scan {
+            expense.scanned = true
+            expense.source = source
+        }
         context.insert(expense)
         expense.category = selected
         // Spending on a day takes back that day's no-spend claim.
@@ -202,7 +279,7 @@ struct AddExpenseView: View {
             }
         }
         try? context.save()
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        Haptics.success()
         dismiss()
     }
 }

@@ -14,6 +14,13 @@ final class ScreenshotTour: XCTestCase {
             ?? Bundle(for: ScreenshotTour.self).path(forResource: "receipt", ofType: "png") {
             app.launchEnvironment["UITEST_RECEIPT"] = path
         }
+        // Sample PDF receipt, order email and bank CSV for the import screen.
+        if let dir = ProcessInfo.processInfo.environment["IMPORT_FIXTURES"], !dir.isEmpty {
+            app.launchEnvironment["UITEST_IMPORT_DIR"] = dir
+        }
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            app.launchEnvironment["UITEST_EXPORT_DIR"] = dir
+        }
         app.launch()
     }
 
@@ -109,8 +116,37 @@ final class ScreenshotTour: XCTestCase {
         addSpend("6", "Transport", "Bus fare")
         snap("06-home")
 
+        // Import a PDF receipt, an order email and a bank CSV in one go.
+        if ProcessInfo.processInfo.environment["IMPORT_FIXTURES"] != nil {
+            tap("home.import")
+            let headline = element("import.headline")
+            let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'I read'"), object: headline)
+            let readOK = XCTWaiter().wait(for: [done], timeout: 60) == .completed
+            snap("07-import")
+            XCTAssertTrue(readOK, "Import said: \(headline.label)")
+            for amount in ["40.61", "30.68", "23.17", "38.60"] {
+                let field = app.textFields.matching(NSPredicate(format: "value == %@", amount)).firstMatch
+                XCTAssertTrue(field.exists, "Missing imported amount \(amount). Import said: \(headline.label)")
+            }
+            XCTAssertFalse(app.textFields.matching(NSPredicate(format: "value == '2150.00'")).firstMatch.exists,
+                           "The paycheck was read as a spend")
+            tap("import.save")
+            dismissCelebrations()
+
+            tap("home.settings")
+            XCTAssertTrue(element("settings.syncStatus").waitForExistence(timeout: 10))
+            snap("13-settings-sync")
+            app.buttons["Done"].firstMatch.tap()
+        }
+
         app.tabBars.buttons["Activity"].tap()
         snap("08-activity")
+
+        // Export the spends as an Excel workbook (the test also keeps a CSV copy).
+        tap("activity.export")
+        XCTAssertTrue(element("export.share").waitForExistence(timeout: 20), "The export file wasn't made")
+        snap("12-export")
+        app.buttons["Done"].firstMatch.tap()
 
         app.tabBars.buttons["Jars"].tap()
         tap("jars.new")

@@ -206,10 +206,10 @@ struct GoalDetailView: View {
                 .buttonStyle(BigButtonStyle(color: color))
                 .accessibilityIdentifier("jar.add")
 
-                if !goal.deposits.isEmpty {
+                if !(goal.deposits ?? []).isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         FieldLabel(text: "Deposits")
-                        ForEach(goal.deposits.sorted { $0.date > $1.date }) { deposit in
+                        ForEach((goal.deposits ?? []).sorted { $0.date > $1.date }) { deposit in
                             HStack {
                                 Text("💰")
                                 Text(deposit.date.formatted(date: .abbreviated, time: .omitted))
@@ -281,7 +281,7 @@ struct DepositView: View {
                     context.insert(deposit)
                     deposit.goal = goal
                     try? context.save()
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    Haptics.success()
                     dismiss()
                 } label: {
                     Text("Drop it in!  +\(GameEngine.xpPerDeposit) XP")

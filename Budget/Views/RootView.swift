@@ -2,12 +2,19 @@ import SwiftUI
 import SwiftData
 
 struct RootView: View {
-    @Query private var profiles: [Profile]
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Profile.createdAt) private var profiles: [Profile]
+    private let sync = SyncCenter.shared
 
     var body: some View {
         Group {
             if let profile = profiles.first {
                 MainTabView(profile: profile)
+                    .transition(.opacity)
+            } else if !sync.firstImportDone && !AppFlags.uiTesting {
+                // A new iPhone or Mac: give iCloud a moment to bring the budget down before
+                // offering to start a new one.
+                CheckingICloudView()
                     .transition(.opacity)
             } else {
                 OnboardingView()
@@ -15,6 +22,48 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: profiles.isEmpty)
+        .animation(.easeInOut(duration: 0.35), value: sync.firstImportDone)
+        .onChange(of: profiles.count) { _, count in
+            // Two devices that each started a budget before they synced: keep the first one.
+            guard count > 1 else { return }
+            for extra in profiles.dropFirst() { context.delete(extra) }
+            // Their starter envelopes doubled up too: fold each copy into the first one.
+            if let all = try? context.fetch(FetchDescriptor<BudgetCategory>(sortBy: [SortDescriptor(\.createdAt)])) {
+                var keep: [String: BudgetCategory] = [:]
+                for category in all {
+                    let key = category.name.lowercased()
+                    if let first = keep[key] {
+                        for expense in category.expenses ?? [] { expense.category = first }
+                        context.delete(category)
+                    } else {
+                        keep[key] = category
+                    }
+                }
+            }
+            try? context.save()
+        }
+    }
+}
+
+struct CheckingICloudView: View {
+    private let sync = SyncCenter.shared
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            BudgeyView(mood: .excited, size: 130)
+            Text("Looking for your budget in iCloud…")
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .multilineTextAlignment(.center)
+            ProgressView()
+            Spacer()
+            Button("Start a new budget instead") { sync.firstImportDone = true }
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .padding(.bottom, 30)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 
@@ -28,6 +77,9 @@ struct MainTabView: View {
 
     @State private var celebration: Celebration?
     @State private var tab = 0
+    @State private var router = AppRouter.shared
+    @State private var importBatch: ImportBatch?
+    @State private var dropTargeted = false
 
     private var game: GameState {
         GameEngine.compute(profile: profile, expenses: expenses, categories: categories, goals: goals,
@@ -60,6 +112,35 @@ struct MainTabView: View {
                 .zIndex(10)
             }
         }
+        .overlay {
+            if dropTargeted {
+                DropHint().transition(.opacity).allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: ReceiptImporter.contentTypes + [.fileURL], isTargeted: $dropTargeted) { providers in
+            importBatch = ImportBatch(urls: [], providers: providers)
+            return true
+        }
+        .fileImporter(isPresented: $router.showImportPicker, allowedContentTypes: ReceiptImporter.contentTypes,
+                      allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result, !urls.isEmpty { importBatch = ImportBatch(urls: urls) }
+        }
+        .sheet(item: $importBatch) { batch in
+            ImportReviewView(urls: batch.urls, providers: batch.providers)
+        }
+        .sheet(isPresented: $router.showExport) { ExportView() }
+        .onChange(of: router.pendingImports, initial: true) { _, urls in
+            guard !urls.isEmpty, importBatch == nil else { return }
+            router.pendingImports = []
+            importBatch = ImportBatch(urls: urls)
+        }
+        .onChange(of: importBatch == nil) { _, closed in
+            if closed, !router.pendingImports.isEmpty {
+                let urls = router.pendingImports
+                router.pendingImports = []
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { importBatch = ImportBatch(urls: urls) }
+            }
+        }
         .onChange(of: "\(game.level)|\(game.unlockedKey)") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { checkCelebrations() }
         }
@@ -89,6 +170,32 @@ struct MainTabView: View {
                 celebration = Celebration(emoji: badge.emoji, title: badge.title,
                                           subtitle: "Badge unlocked: \(badge.detail).\(bonus)", isLevelUp: false)
             }
+        }
+    }
+}
+
+struct ImportBatch: Identifiable {
+    let id = UUID()
+    var urls: [URL]
+    var providers: [NSItemProvider] = []
+}
+
+private struct DropHint: View {
+    var body: some View {
+        ZStack {
+            Theme.pink.opacity(0.18).ignoresSafeArea()
+            VStack(spacing: 12) {
+                BudgeyView(mood: .excited, size: 110)
+                Text("Drop receipts here")
+                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                Text("PDFs, emails, screenshots or a bank's CSV")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Theme.ink.opacity(0.6))
+            }
+            .padding(30)
+            .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .strokeBorder(Theme.pink, style: StrokeStyle(lineWidth: 3, dash: [10, 8])))
         }
     }
 }

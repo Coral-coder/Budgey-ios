@@ -15,6 +15,8 @@ targets:
     platform: iOS
     sources:
       - path: Budget
+        excludes:
+          - "Entitlements/**"
     info:
       path: Budget/Info.plist
       properties:
@@ -22,18 +24,48 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: Budget uses the camera to scan your receipts. Receipts are read on your iPhone and never uploaded.
+        NSCameraUsageDescription: Budget uses the camera to scan your receipts. Receipts are read on your device and never uploaded.
+        BudgetSyncContainer: $(BUDGET_SYNC_CONTAINER)
+        UIBackgroundModes:
+          - remote-notification
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Receipt
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
+              - public.image
+              - com.apple.mail.email
+              - public.plain-text
+              - public.html
+              - public.comma-separated-values-text
         LSApplicationCategoryType: public.app-category.finance
         UIApplicationSupportsIndirectInputEvents: true
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lightwave.budgey
         PRODUCT_NAME: Budget
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        # iCloud sync. The TestFlight workflow sets BUDGET_ENT_SUFFIX=-Local and an empty
+        # BUDGET_SYNC_CONTAINER when Apple won't sign with the container yet; the app then keeps
+        # everything on the device and Settings says sync is off.
+        BUDGET_SYNC_CONTAINER: iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)
+        BUDGET_ENT_SUFFIX: ""
+        CODE_SIGN_ENTITLEMENTS: Budget/Entitlements/Budget$(BUDGET_ENT_SUFFIX).entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Budget/Entitlements/BudgetMac$(BUDGET_ENT_SUFFIX).entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic

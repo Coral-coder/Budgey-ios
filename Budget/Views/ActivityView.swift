@@ -72,6 +72,22 @@ struct ActivityView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Activity")
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        AppRouter.shared.showImportPicker = true
+                    } label: {
+                        Label("Import receipts", systemImage: "tray.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("activity.import")
+                    Button {
+                        AppRouter.shared.showExport = true
+                    } label: {
+                        Label("Export spreadsheet", systemImage: "tablecells")
+                    }
+                    .accessibilityIdentifier("activity.export")
+                }
+            }
         }
     }
 

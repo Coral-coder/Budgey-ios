@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
+#if !targetEnvironment(macCatalyst)
 import VisionKit
+#endif
 
 /// Where a receipt scan stands on the add-spend screen.
 enum ScanState: Equatable {
@@ -10,6 +12,7 @@ enum ScanState: Equatable {
     case failed(String)
 }
 
+#if !targetEnvironment(macCatalyst)
 /// The receipt camera: VisionKit's document scanner, which finds the paper edges and flattens it.
 struct DocumentCamera: UIViewControllerRepresentable {
     var onImage: (UIImage) -> Void
@@ -44,6 +47,8 @@ struct DocumentCamera: UIViewControllerRepresentable {
         }
     }
 }
+
+#endif
 
 extension UIImage {
     /// Upright and no bigger than `maxSide`, so text recognition is quick and reads the right way up.

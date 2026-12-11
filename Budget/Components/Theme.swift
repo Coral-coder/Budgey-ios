@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum Theme {
     static let pink = Color(red: 1.0, green: 0.56, blue: 0.69)
@@ -237,5 +238,13 @@ struct ColorRow: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+enum Haptics {
+    static func success() {
+        #if !targetEnvironment(macCatalyst)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
     }
 }

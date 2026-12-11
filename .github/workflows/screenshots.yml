@@ -90,9 +90,10 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 
       - name: Run the screenshot tour
+        id: tour
         run: |
           mkdir -p build shots
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" TEST_RUNNER_RECEIPT_FIXTURE="$PWD/BudgetUITests/Fixtures/receipt.png" xcodebuild test \
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" TEST_RUNNER_IMPORT_FIXTURES="$PWD/BudgetUITests/Fixtures" TEST_RUNNER_RECEIPT_FIXTURE="$PWD/BudgetUITests/Fixtures/receipt.png" xcodebuild test \
             -project Budget.xcodeproj -scheme Budget \
             -destination "id=$SIM_UDID" \
             -resultBundlePath build/Shots.xcresult \
@@ -104,6 +105,20 @@ jobs:
           grep -E 'Test Case|\*\* TEST' build/xcodebuild.log || true
           ls -la shots
 
+      - name: Build for the Mac (Mac Catalyst, unsigned)
+        if: always() && steps.tour.outcome != 'skipped'
+        run: |
+          mkdir -p build
+          xcodebuild build -project Budget.xcodeproj -scheme Budget \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            > build/catalyst.log 2>&1 || {
+              grep -E ': error: ' build/catalyst.log | sort -u | head -60
+              tail -80 build/catalyst.log
+              exit 1
+            }
+          tail -3 build/catalyst.log
+
       - name: Publish to the ci-shots branch
         if: always()
         env:
@@ -112,7 +127,11 @@ jobs:
           RUNNER_LABEL: ${{ inputs.runner || 'push' }}
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          cp shots/*.png "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp shots/*.png shots/export-sample.* "$RUNNER_TEMP/out/" 2>/dev/null || true
+          if [ -f build/catalyst.log ]; then
+            grep -E ': error: ' build/catalyst.log | sort -u > "$RUNNER_TEMP/out/catalyst-errors.txt" || true
+            tail -200 build/catalyst.log > "$RUNNER_TEMP/out/catalyst-tail.log"
+          fi
           if [ -f build/xcodebuild.log ]; then
             grep -E ': error: ' build/xcodebuild.log | sort -u > "$RUNNER_TEMP/out/errors.txt" || true
             tail -400 build/xcodebuild.log > "$RUNNER_TEMP/out/xcodebuild-tail.log"

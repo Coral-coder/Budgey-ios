@@ -27,8 +27,9 @@ final class BudgetCategory {
     /// Monthly limit in cents; 0 means no limit.
     var monthlyLimit: Int = 0
     var createdAt: Date = Date()
+    // Optional because iCloud sync (CloudKit) needs every relationship to be optional.
     @Relationship(deleteRule: .nullify, inverse: \Expense.category)
-    var expenses: [Expense] = []
+    var expenses: [Expense]? = []
 
     init(name: String, emoji: String, colorIndex: Int, monthlyLimit: Int) {
         self.name = name
@@ -48,6 +49,8 @@ final class Expense {
     var category: BudgetCategory?
     /// Logged from a scanned receipt.
     var scanned: Bool = false
+    /// Where an imported receipt came from ("PDF", "Email", "Screenshot", "Spreadsheet"); empty when typed or scanned.
+    var source: String = ""
 
     init(amount: Int, note: String, date: Date) {
         self.amount = amount
@@ -65,7 +68,7 @@ final class SavingsGoal {
     var target: Int = 0
     var createdAt: Date = Date()
     @Relationship(deleteRule: .cascade, inverse: \Deposit.goal)
-    var deposits: [Deposit] = []
+    var deposits: [Deposit]? = []
 
     init(name: String, emoji: String, colorIndex: Int, target: Int) {
         self.name = name
@@ -75,7 +78,7 @@ final class SavingsGoal {
         self.createdAt = Date()
     }
 
-    var saved: Int { deposits.reduce(0) { $0 + $1.amount } }
+    var saved: Int { (deposits ?? []).reduce(0) { $0 + $1.amount } }
     var progress: Double { target > 0 ? min(1, Double(saved) / Double(target)) : 0 }
     var isComplete: Bool { target > 0 && saved >= target }
 }

@@ -1,0 +1,22 @@
+From: Juniper Books Orders <orders@juniperbooks.example>
+To: reader@example.com
+Subject: =?utf-8?Q?Your_Juniper_Books_receipt_=E2=80=93_order_58213?=
+Date: Tue, 09 Dec 2026 18:22:05 -0500
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1_juniper"
+
+--b1_juniper
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><table><tr><td>Hi there,</td></tr>
+<tr><td>Thanks for your order! Here=E2=80=99s your receipt.</td></tr>
+<tr><td>The Wild Robot (paperback)</td><td>$11.99</td></tr>
+<tr><td>Field Notes 3-pack</td><td>$12.95</td></tr>
+<tr><td>Subtotal</td><td>$24.94</td></tr>
+<tr><td>Shipping</td><td>$3.99</td></tr>
+<tr><td>Tax</td><td>$1.75</td></tr>
+<tr><td><b>Order total</b></td><td><b>$30.68</b></td></tr>
+</table></body></html>
+
+--b1_juniper--
