@@ -28,7 +28,7 @@ targets:
         BudgetSyncContainer: $(BUDGET_SYNC_CONTAINER)
         UIBackgroundModes:
           - remote-notification
-        LSSupportsOpeningDocumentsInPlace: false
+        LSSupportsOpeningDocumentsInPlace: true
         CFBundleDocumentTypes:
           - CFBundleTypeName: Receipt
             CFBundleTypeRole: Viewer

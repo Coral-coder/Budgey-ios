@@ -144,8 +144,9 @@ final class ScreenshotTour: XCTestCase {
 
         // Export the spends as an Excel workbook (the test also keeps a CSV copy).
         tap("activity.export")
-        XCTAssertTrue(element("export.share").waitForExistence(timeout: 20), "The export file wasn't made")
+        let made = element("export.share").waitForExistence(timeout: 20)
         snap("12-export")
+        XCTAssertTrue(made, "The export file wasn't made")
         app.buttons["Done"].firstMatch.tap()
 
         app.tabBars.buttons["Jars"].tap()

@@ -97,10 +97,10 @@ struct ExportView: View {
             error = nil
             if let dir = AppFlags.testExportDir {
                 for other in SpreadsheetExport.Format.allCases {
-                    let made = try SpreadsheetExport.write(snapshot, range: range, format: other)
+                    guard let made = try? SpreadsheetExport.write(snapshot, range: range, format: other) else { continue }
                     let target = dir.appendingPathComponent("export-sample." + made.pathExtension)
                     try? FileManager.default.removeItem(at: target)
-                    try FileManager.default.copyItem(at: made, to: target)
+                    try? FileManager.default.copyItem(at: made, to: target)
                 }
             }
         } catch {
