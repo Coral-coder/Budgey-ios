@@ -36,10 +36,14 @@ enum SpreadsheetExport {
         let expenses = snapshot.expenses
             .filter { interval?.contains($0.date) ?? true }
             .sorted { $0.date < $1.date }
+        // "2026-12", "2026" or "all": built by hand, since a formatted date can hold a "/" in some
+        // regions, and a "/" in a file name makes a folder that doesn't exist.
         let stamp: String = {
+            let start = Calendar.current.dateComponents([.year, .month], from: interval?.start ?? now)
+            let year = start.year ?? 0, month = start.month ?? 1
             switch range {
-            case .thisMonth, .lastMonth: return (interval?.start ?? now).formatted(.dateTime.year().month(.twoDigits))
-            case .thisYear: return (interval?.start ?? now).formatted(.dateTime.year())
+            case .thisMonth, .lastMonth: return String(format: "%04d-%02d", year, month)
+            case .thisYear: return String(format: "%04d", year)
             case .everything: return "all"
             }
         }()
