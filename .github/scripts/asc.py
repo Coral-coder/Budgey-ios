@@ -288,7 +288,7 @@ def ensure_identifiers(args) -> int:
             resource = call("POST", "/bundleIds", token, {"data": {"type": "bundleIds", "attributes": {
                 "identifier": bundle_id, "name": name, "platform": t["platform"]}}})["data"]
             line = "{}: **registered now**".format(bundle_id)
-        have = call("GET", "/bundleIds/{}/bundleIdCapabilities?limit=200".format(resource["id"]), token)
+        have = call("GET", "/bundleIds/{}/bundleIdCapabilities".format(resource["id"]), token)
         enabled = {(c.get("attributes") or {}).get("capabilityType") for c in have.get("data", [])}
         wanted, skipped = {}, []
         for key, value in t["entitlements"].items():
