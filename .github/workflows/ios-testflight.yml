@@ -293,8 +293,8 @@ jobs:
           python3 "$ASC" ensure-identifiers --settings "$settings" --plan "$plan" \
             --summary "$GITHUB_STEP_SUMMARY" --app-name "$APP_NAME" || status=$?
           if [ "$status" -ne 0 ]; then
-            if [ "$UPLOAD" = true ]; then exit "$status"; fi
-            echo "::warning::Couldn't set up identifiers in App Store Connect"; exit 0
+            # Never stop the upload over this step: signing still fails loudly later if an ID is missing.
+            echo "::warning::Couldn't set up identifiers in App Store Connect (see the log above)"; exit 0
           fi
           needs=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$plan")
           if [ "$needs" = 0 ]; then exit 0; fi
