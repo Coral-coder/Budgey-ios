@@ -1,0 +1,400 @@
+    t =   250.66s         Checking existence of `"add.save" Any`
+    t =   250.93s Tap "add.save" Any
+    t =   250.93s     Wait for com.lightwave.budgey to idle
+    t =   250.93s     Find the "add.save" Any
+    t =   251.72s     Check for interrupting elements affecting "add.save" Button
+    t =   252.27s     Synthesize event
+    t =   253.00s     Wait for com.lightwave.budgey to idle
+    t =   253.18s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   254.22s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   254.22s         Checking existence of `"celebrate.ok" Any`
+    t =   255.71s         Capturing element debug description
+    t =   256.18s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   256.18s         Checking existence of `"celebrate.ok" Any`
+    t =   256.46s         Capturing element debug description
+    t =   256.46s     Checking existence of `"celebrate.ok" Any`
+    t =   263.15s Collecting debug information to assist test failure triage
+    t =   263.15s     Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   263.31s Waiting 10.0s for "spend.Bus fare" Any to exist
+    t =   264.32s     Checking `Expect predicate `existsNoRetry == 1` for object "spend.Bus fare" Any`
+    t =   264.33s         Checking existence of `"spend.Bus fare" Any`
+    t =   264.80s Find the "spend.Bus fare" Any
+    t =   265.12s Waiting 10.0s for "income.addPay" Any to exist
+    t =   266.15s     Checking `Expect predicate `existsNoRetry == 1` for object "income.addPay" Any`
+    t =   266.16s         Checking existence of `"income.addPay" Any`
+    t =   266.57s Tap "income.addPay" Any
+    t =   266.57s     Wait for com.lightwave.budgey to idle
+    t =   266.58s     Find the "income.addPay" Any
+    t =   266.94s     Check for interrupting elements affecting "income.addPay" Button
+    t =   267.13s     Synthesize event
+    t =   267.17s         Scroll element to visible
+    t =   267.17s         Find the "income.addPay" Button
+    t =   267.64s         Computed hit point {357.5, 111.16666666666667} after scrolling to visible
+    t =   267.94s     Wait for com.lightwave.budgey to idle
+    t =   268.68s Waiting 10.0s for "pay.name" TextField to exist
+    t =   269.71s     Checking `Expect predicate `existsNoRetry == 1` for object "pay.name" TextField`
+    t =   269.72s         Checking existence of `"pay.name" TextField`
+    t =   270.10s Tap "pay.name" TextField
+    t =   270.10s     Wait for com.lightwave.budgey to idle
+    t =   270.11s     Find the "pay.name" TextField
+    t =   270.30s     Check for interrupting elements affecting "pay.name" TextField
+    t =   270.47s     Synthesize event
+    t =   270.81s     Wait for com.lightwave.budgey to idle
+    t =   271.31s Type 'Day job' into "pay.name" TextField
+    t =   271.31s     Wait for com.lightwave.budgey to idle
+    t =   272.12s     Find the "pay.name" TextField
+    t =   272.48s     Check for interrupting elements affecting "pay.name" TextField
+    t =   272.60s     Synthesize event
+    t =   272.94s     Wait for com.lightwave.budgey to idle
+    t =   272.97s Waiting 10.0s for "pay.amount" TextField to exist
+    t =   273.99s     Checking `Expect predicate `existsNoRetry == 1` for object "pay.amount" TextField`
+    t =   273.99s         Checking existence of `"pay.amount" TextField`
+    t =   274.23s Tap "pay.amount" TextField
+    t =   274.23s     Wait for com.lightwave.budgey to idle
+    t =   274.27s     Find the "pay.amount" TextField
+    t =   274.47s     Check for interrupting elements affecting "pay.amount" TextField
+    t =   274.67s     Synthesize event
+    t =   275.01s     Wait for com.lightwave.budgey to idle
+    t =   275.38s Type '25' into "pay.amount" TextField
+    t =   275.38s     Wait for com.lightwave.budgey to idle
+    t =   275.66s     Find the "pay.amount" TextField
+    t =   275.86s     Check for interrupting elements affecting "pay.amount" TextField
+    t =   276.08s     Synthesize event
+    t =   276.34s     Wait for com.lightwave.budgey to idle
+    t =   277.06s Waiting 10.0s for "pay.monthly" Any to exist
+    t =   278.11s     Checking `Expect predicate `existsNoRetry == 1` for object "pay.monthly" Any`
+    t =   278.12s         Checking existence of `"pay.monthly" Any`
+    t =   278.53s Find the "pay.monthly" Any
+    t =   281.57s Added attachment named '16-pay'
+    t =   281.57s Waiting 10.0s for "pay.save" Any to exist
+    t =   282.61s     Checking `Expect predicate `existsNoRetry == 1` for object "pay.save" Any`
+    t =   282.62s         Checking existence of `"pay.save" Any`
+    t =   282.85s Tap "pay.save" Any
+    t =   282.85s     Wait for com.lightwave.budgey to idle
+    t =   282.86s     Find the "pay.save" Any
+    t =   283.10s     Check for interrupting elements affecting "pay.save" Other
+    t =   283.28s     Synthesize event
+    t =   283.70s     Wait for com.lightwave.budgey to idle
+    t =   285.22s Waiting 10.0s for "income.log" Any to exist
+    t =   286.26s     Checking `Expect predicate `existsNoRetry == 1` for object "income.log" Any`
+    t =   286.26s         Checking existence of `"income.log" Any`
+    t =   286.70s Tap "income.log" Any
+    t =   286.70s     Wait for com.lightwave.budgey to idle
+    t =   286.71s     Find the "income.log" Any
+    t =   287.05s     Check for interrupting elements affecting "income.log" Button
+    t =   287.26s     Synthesize event
+    t =   287.62s     Wait for com.lightwave.budgey to idle
+    t =   287.91s Waiting 10.0s for "inchip.Day job" Any to exist
+    t =   288.94s     Checking `Expect predicate `existsNoRetry == 1` for object "inchip.Day job" Any`
+    t =   288.94s         Checking existence of `"inchip.Day job" Any`
+    t =   289.29s Tap "inchip.Day job" Any
+    t =   289.29s     Wait for com.lightwave.budgey to idle
+    t =   289.29s     Find the "inchip.Day job" Any
+    t =   289.51s     Check for interrupting elements affecting "inchip.Day job" Button
+    t =   289.72s     Synthesize event
+    t =   290.07s     Wait for com.lightwave.budgey to idle
+    t =   290.08s Waiting 5.0s for "2000" StaticText to exist
+    t =   291.12s     Checking `Expect predicate `existsNoRetry == 1` for object "2000" StaticText`
+    t =   291.12s         Checking existence of `"2000" StaticText`
+    t =   291.33s Waiting 10.0s for "income.note" TextField to exist
+    t =   292.34s     Checking `Expect predicate `existsNoRetry == 1` for object "income.note" TextField`
+    t =   292.35s         Checking existence of `"income.note" TextField`
+    t =   292.54s Tap "income.note" TextField
+    t =   292.54s     Wait for com.lightwave.budgey to idle
+    t =   292.55s     Find the "income.note" TextField
+    t =   292.69s     Check for interrupting elements affecting "income.note" TextField
+    t =   292.91s     Synthesize event
+    t =   293.26s     Wait for com.lightwave.budgey to idle
+    t =   293.82s Type 'Paycheck
+' into "income.note" TextField
+    t =   293.82s     Wait for com.lightwave.budgey to idle
+    t =   294.33s     Find the "income.note" TextField
+    t =   294.73s     Check for interrupting elements affecting "income.note" TextField
+    t =   294.97s     Synthesize event
+    t =   295.37s     Wait for com.lightwave.budgey to idle
+    t =   297.56s Added attachment named '17-money-in'
+    t =   297.57s Waiting 10.0s for "income.save" Any to exist
+    t =   298.61s     Checking `Expect predicate `existsNoRetry == 1` for object "income.save" Any`
+    t =   298.61s         Checking existence of `"income.save" Any`
+    t =   299.32s Tap "income.save" Any
+    t =   299.32s     Wait for com.lightwave.budgey to idle
+    t =   299.33s     Find the "income.save" Any
+    t =   299.70s     Check for interrupting elements affecting "income.save" Button
+    t =   300.17s     Synthesize event
+    t =   300.52s     Wait for com.lightwave.budgey to idle
+    t =   302.38s Waiting 10.0s for "income.received" Any to exist
+    t =   303.41s     Checking `Expect predicate `existsNoRetry == 1` for object "income.received" Any`
+    t =   303.41s         Checking existence of `"income.received" Any`
+    t =   303.89s Find the "income.received" Any
+    t =   304.58s Checking existence of `"income.Paycheck" Any`
+    t =   306.36s Added attachment named '18-home-income'
+    t =   306.36s Waiting 10.0s for "home.import" Any to exist
+    t =   307.41s     Checking `Expect predicate `existsNoRetry == 1` for object "home.import" Any`
+    t =   307.41s         Checking existence of `"home.import" Any`
+    t =   307.67s Tap "home.import" Any
+    t =   307.67s     Wait for com.lightwave.budgey to idle
+    t =   307.68s     Find the "home.import" Any
+    t =   307.94s     Check for interrupting elements affecting "home.import" Button
+    t =   308.11s     Synthesize event
+    t =   308.14s         Scroll element to visible
+    t =   308.14s         Find the "home.import" Button
+    t =   308.41s         Computed hit point {319, 101.33333333333333} after scrolling to visible
+    t =   308.71s     Wait for com.lightwave.budgey to idle
+    t =   311.12s Checking `Expect predicate `label BEGINSWITH "I read"` for object "import.headline" Any`
+    t =   311.13s     Find the "import.headline" Any
+    t =   312.15s     Capturing element debug description
+    t =   313.43s         Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   313.87s         Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   314.14s         Find: Descendants matching type Any
+    t =   314.15s         Find: Elements matching predicate '"import.headline" IN identifiers'
+    t =   314.17s         Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   314.39s         Find: Descendants matching type Any
+    t =   314.40s         Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   317.10s Checking `Expect predicate `label BEGINSWITH "I read"` for object "import.headline" Any`
+    t =   317.10s     Find the "import.headline" StaticText
+    t =   318.71s Added attachment named '07-import'
+    t =   318.71s Checking existence of `TextField (First Match)`
+    t =   319.10s Checking existence of `TextField (First Match)`
+    t =   319.77s Checking existence of `TextField (First Match)`
+    t =   320.16s Checking existence of `TextField (First Match)`
+    t =   320.40s Checking existence of `TextField (First Match)`
+    t =   320.96s Waiting 10.0s for "import.save" Any to exist
+    t =   321.99s     Checking `Expect predicate `existsNoRetry == 1` for object "import.save" Any`
+    t =   321.99s         Checking existence of `"import.save" Any`
+    t =   322.36s Tap "import.save" Any
+    t =   322.36s     Wait for com.lightwave.budgey to idle
+    t =   322.37s     Find the "import.save" Any
+    t =   322.60s     Check for interrupting elements affecting "import.save" Button
+    t =   322.83s     Synthesize event
+    t =   323.16s     Wait for com.lightwave.budgey to idle
+    t =   323.87s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   324.95s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   324.95s         Checking existence of `"celebrate.ok" Any`
+    t =   325.22s Tap "celebrate.ok" Any
+    t =   325.22s     Wait for com.lightwave.budgey to idle
+    t =   325.22s     Find the "celebrate.ok" Any
+    t =   325.53s     Check for interrupting elements affecting "celebrate.ok" Button
+    t =   325.68s     Synthesize event
+    t =   326.03s     Wait for com.lightwave.budgey to idle
+    t =   327.06s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   328.07s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   328.07s         Checking existence of `"celebrate.ok" Any`
+    t =   328.70s         Capturing element debug description
+    t =   329.11s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   329.11s         Checking existence of `"celebrate.ok" Any`
+    t =   330.10s         Capturing element debug description
+    t =   330.10s     Checking existence of `"celebrate.ok" Any`
+    t =   331.00s Collecting debug information to assist test failure triage
+    t =   331.00s     Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   331.13s Waiting 10.0s for "home.settings" Any to exist
+    t =   332.14s     Checking `Expect predicate `existsNoRetry == 1` for object "home.settings" Any`
+    t =   332.14s         Checking existence of `"home.settings" Any`
+    t =   332.34s Tap "home.settings" Any
+    t =   332.34s     Wait for com.lightwave.budgey to idle
+    t =   332.34s     Find the "home.settings" Any
+    t =   332.49s     Check for interrupting elements affecting "home.settings" Button
+    t =   332.66s     Synthesize event
+    t =   333.01s     Wait for com.lightwave.budgey to idle
+    t =   333.44s Waiting 10.0s for "settings.syncStatus" Any to exist
+    t =   334.49s     Checking `Expect predicate `existsNoRetry == 1` for object "settings.syncStatus" Any`
+    t =   334.49s         Checking existence of `"settings.syncStatus" Any`
+    t =   336.24s Added attachment named '13-settings-sync'
+    t =   336.24s Tap "Done" Button
+    t =   336.24s     Wait for com.lightwave.budgey to idle
+    t =   336.25s     Find the "Done" Button
+    t =   336.33s     Check for interrupting elements affecting "Done" Button
+    t =   336.48s     Synthesize event
+    t =   336.81s     Wait for com.lightwave.budgey to idle
+    t =   337.63s Tap "Activity" Button
+    t =   337.63s     Wait for com.lightwave.budgey to idle
+    t =   337.64s     Find the "Activity" Button
+    t =   337.82s     Check for interrupting elements affecting "list.bullet.rectangle.fill" Button
+    t =   337.92s     Synthesize event
+    t =   338.27s     Wait for com.lightwave.budgey to idle
+    t =   341.45s Added attachment named '08-activity'
+    t =   341.45s Waiting 10.0s for "activity.export" Any to exist
+    t =   342.49s     Checking `Expect predicate `existsNoRetry == 1` for object "activity.export" Any`
+    t =   342.49s         Checking existence of `"activity.export" Any`
+    t =   342.90s Tap "activity.export" Any
+    t =   342.90s     Wait for com.lightwave.budgey to idle
+    t =   342.91s     Find the "activity.export" Any
+    t =   343.20s     Check for interrupting elements affecting "activity.export" Button
+    t =   343.47s     Synthesize event
+    t =   343.90s     Wait for com.lightwave.budgey to idle
+    t =   345.36s Waiting 20.0s for "export.share" Any to exist
+    t =   346.37s     Checking `Expect predicate `existsNoRetry == 1` for object "export.share" Any`
+    t =   346.37s         Checking existence of `"export.share" Any`
+    t =   348.54s Added attachment named '12-export'
+    t =   348.54s Tap "Done" Button
+    t =   348.54s     Wait for com.lightwave.budgey to idle
+    t =   348.55s     Find the "Done" Button
+    t =   348.73s     Check for interrupting elements affecting "Done" Button
+    t =   348.91s     Synthesize event
+    t =   349.32s     Wait for com.lightwave.budgey to idle
+    t =   350.23s Tap "Jars" Button
+    t =   350.23s     Wait for com.lightwave.budgey to idle
+    t =   350.24s     Find the "Jars" Button
+    t =   350.38s     Check for interrupting elements affecting "heart.circle.fill" Button
+    t =   350.51s     Synthesize event
+    t =   350.84s     Wait for com.lightwave.budgey to idle
+    t =   352.40s Waiting 10.0s for "jars.new" Any to exist
+    t =   353.44s     Checking `Expect predicate `existsNoRetry == 1` for object "jars.new" Any`
+    t =   353.44s         Checking existence of `"jars.new" Any`
+    t =   353.58s Tap "jars.new" Any
+    t =   353.58s     Wait for com.lightwave.budgey to idle
+    t =   353.59s     Find the "jars.new" Any
+    t =   353.75s     Check for interrupting elements affecting "jars.new" Other
+    t =   353.84s     Synthesize event
+    t =   354.16s     Wait for com.lightwave.budgey to idle
+    t =   355.13s Waiting 10.0s for "goal.name" TextField to exist
+    t =   356.14s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.name" TextField`
+    t =   356.14s         Checking existence of `"goal.name" TextField`
+    t =   356.29s Tap "goal.name" TextField
+    t =   356.29s     Wait for com.lightwave.budgey to idle
+    t =   356.29s     Find the "goal.name" TextField
+    t =   356.39s     Check for interrupting elements affecting "goal.name" TextField
+    t =   356.57s     Synthesize event
+    t =   357.00s     Wait for com.lightwave.budgey to idle
+    t =   357.41s Type 'Japan trip
+' into "goal.name" TextField
+    t =   357.41s     Wait for com.lightwave.budgey to idle
+    t =   357.42s     Find the "goal.name" TextField
+    t =   357.60s     Check for interrupting elements affecting "goal.name" TextField
+    t =   357.78s     Synthesize event
+    t =   358.23s     Wait for com.lightwave.budgey to idle
+    t =   358.53s Waiting 10.0s for "emoji.✈️" Any to exist
+    t =   359.59s     Checking `Expect predicate `existsNoRetry == 1` for object "emoji.✈️" Any`
+    t =   359.59s         Checking existence of `"emoji.✈️" Any`
+    t =   360.01s Tap "emoji.✈️" Any
+    t =   360.01s     Wait for com.lightwave.budgey to idle
+    t =   360.01s     Find the "emoji.✈️" Any
+    t =   360.30s     Check for interrupting elements affecting "emoji.✈️" Button
+    t =   360.43s     Synthesize event
+    t =   360.76s     Wait for com.lightwave.budgey to idle
+    t =   360.77s Waiting 10.0s for "goal.target" TextField to exist
+    t =   361.82s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.target" TextField`
+    t =   361.82s         Checking existence of `"goal.target" TextField`
+    t =   362.01s Tap "goal.target" TextField
+    t =   362.01s     Wait for com.lightwave.budgey to idle
+    t =   362.02s     Find the "goal.target" TextField
+    t =   362.14s     Check for interrupting elements affecting "goal.target" TextField
+    t =   362.26s     Synthesize event
+    t =   362.60s     Wait for com.lightwave.budgey to idle
+    t =   363.02s Type '1500' into "goal.target" TextField
+    t =   363.02s     Wait for com.lightwave.budgey to idle
+    t =   363.03s     Find the "goal.target" TextField
+    t =   363.40s     Check for interrupting elements affecting "goal.target" TextField
+    t =   363.79s     Synthesize event
+    t =   364.15s     Wait for com.lightwave.budgey to idle
+    t =   364.32s Waiting 10.0s for "goal.save" Any to exist
+    t =   365.35s     Checking `Expect predicate `existsNoRetry == 1` for object "goal.save" Any`
+    t =   365.35s         Checking existence of `"goal.save" Any`
+    t =   365.74s Tap "goal.save" Any
+    t =   365.74s     Wait for com.lightwave.budgey to idle
+    t =   365.75s     Find the "goal.save" Any
+    t =   366.09s     Check for interrupting elements affecting "goal.save" Other
+    t =   366.31s     Synthesize event
+    t =   366.73s     Wait for com.lightwave.budgey to idle
+    t =   367.99s Waiting 10.0s for "jar.Japan trip" Any to exist
+    t =   369.01s     Checking `Expect predicate `existsNoRetry == 1` for object "jar.Japan trip" Any`
+    t =   369.01s         Checking existence of `"jar.Japan trip" Any`
+    t =   369.43s Tap "jar.Japan trip" Any
+    t =   369.43s     Wait for com.lightwave.budgey to idle
+    t =   369.44s     Find the "jar.Japan trip" Any
+    t =   369.86s     Check for interrupting elements affecting "jar.Japan trip" Button
+    t =   370.03s     Synthesize event
+    t =   370.41s     Wait for com.lightwave.budgey to idle
+    t =   371.45s Waiting 10.0s for "jar.add" Any to exist
+    t =   372.47s     Checking `Expect predicate `existsNoRetry == 1` for object "jar.add" Any`
+    t =   372.48s         Checking existence of `"jar.add" Any`
+    t =   372.83s Tap "jar.add" Any
+    t =   372.83s     Wait for com.lightwave.budgey to idle
+    t =   372.83s     Find the "jar.add" Any
+    t =   373.21s     Check for interrupting elements affecting "jar.add" Button
+    t =   373.35s     Synthesize event
+    t =   373.70s     Wait for com.lightwave.budgey to idle
+    t =   373.79s Waiting 10.0s for "key.3" Any to exist
+    t =   374.87s     Checking `Expect predicate `existsNoRetry == 1` for object "key.3" Any`
+    t =   374.88s         Checking existence of `"key.3" Any`
+    t =   375.35s Tap "key.3" Any
+    t =   375.35s     Wait for com.lightwave.budgey to idle
+    t =   375.35s     Find the "key.3" Any
+    t =   375.84s     Check for interrupting elements affecting "key.3" Button
+    t =   375.97s     Synthesize event
+    t =   376.36s     Wait for com.lightwave.budgey to idle
+    t =   376.39s Waiting 10.0s for "key.2" Any to exist
+    t =   377.41s     Checking `Expect predicate `existsNoRetry == 1` for object "key.2" Any`
+    t =   377.41s         Checking existence of `"key.2" Any`
+    t =   377.82s Tap "key.2" Any
+    t =   377.82s     Wait for com.lightwave.budgey to idle
+    t =   377.83s     Find the "key.2" Any
+    t =   378.37s     Check for interrupting elements affecting "key.2" Button
+    t =   378.54s     Synthesize event
+    t =   378.88s     Wait for com.lightwave.budgey to idle
+    t =   378.89s Waiting 10.0s for "key.0" Any to exist
+    t =   379.93s     Checking `Expect predicate `existsNoRetry == 1` for object "key.0" Any`
+    t =   379.93s         Checking existence of `"key.0" Any`
+    t =   380.35s Tap "key.0" Any
+    t =   380.35s     Wait for com.lightwave.budgey to idle
+    t =   380.36s     Find the "key.0" Any
+    t =   380.80s     Check for interrupting elements affecting "key.0" Button
+    t =   380.97s     Synthesize event
+    t =   381.30s     Wait for com.lightwave.budgey to idle
+    t =   381.32s Waiting 10.0s for "deposit.save" Any to exist
+    t =   382.37s     Checking `Expect predicate `existsNoRetry == 1` for object "deposit.save" Any`
+    t =   382.37s         Checking existence of `"deposit.save" Any`
+    t =   382.82s Tap "deposit.save" Any
+    t =   382.82s     Wait for com.lightwave.budgey to idle
+    t =   382.83s     Find the "deposit.save" Any
+    t =   383.08s     Check for interrupting elements affecting "deposit.save" Button
+    t =   383.29s     Synthesize event
+    t =   383.64s     Wait for com.lightwave.budgey to idle
+    t =   384.12s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   385.19s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   385.19s         Checking existence of `"celebrate.ok" Any`
+    t =   386.74s Added attachment named '10-badge'
+    t =   386.75s Tap "celebrate.ok" Any
+    t =   386.75s     Wait for com.lightwave.budgey to idle
+    t =   386.75s     Find the "celebrate.ok" Any
+    t =   386.85s     Check for interrupting elements affecting "celebrate.ok" Button
+    t =   386.97s     Synthesize event
+    t =   387.31s     Wait for com.lightwave.budgey to idle
+    t =   388.33s Waiting 3.0s for "celebrate.ok" Any to exist
+    t =   389.36s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   389.36s         Checking existence of `"celebrate.ok" Any`
+    t =   389.82s         Capturing element debug description
+    t =   390.33s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   390.33s         Checking existence of `"celebrate.ok" Any`
+    t =   390.63s         Capturing element debug description
+    t =   391.33s     Checking `Expect predicate `existsNoRetry == 1` for object "celebrate.ok" Any`
+    t =   391.33s         Checking existence of `"celebrate.ok" Any`
+    t =   391.60s         Capturing element debug description
+    t =   391.60s     Checking existence of `"celebrate.ok" Any`
+    t =   392.02s Collecting debug information to assist test failure triage
+    t =   392.02s     Requesting snapshot of accessibility hierarchy for app with pid 8926
+    t =   393.44s Added attachment named '09-jar'
+    t =   393.44s Tap "Trophies" Button
+    t =   393.44s     Wait for com.lightwave.budgey to idle
+    t =   393.45s     Find the "Trophies" Button
+    t =   393.52s     Check for interrupting elements affecting "trophy.fill" Button
+    t =   393.61s     Synthesize event
+    t =   394.22s     Wait for com.lightwave.budgey to idle
+    t =   397.27s Added attachment named '11-trophies'
+    t =   397.29s Tear Down
+Test Case '-[BudgetUITests.ScreenshotTour testTour]' passed (398.258 seconds).
+Test Suite 'ScreenshotTour' passed at 2026-12-20 04:39:57.173.
+	 Executed 1 test, with 0 failures (0 unexpected) in 398.258 (398.263) seconds
+Test Suite 'BudgetUITests.xctest' passed at 2026-12-20 04:39:57.175.
+	 Executed 1 test, with 0 failures (0 unexpected) in 398.258 (398.266) seconds
+Test Suite 'All tests' passed at 2026-12-20 04:39:57.176.
+	 Executed 1 test, with 0 failures (0 unexpected) in 398.258 (398.268) seconds
+2026-12-20 04:40:00.998 xcodebuild[2994:13867] [MT] IDETestOperationsObserverDebug: 479.235 elapsed -- Testing started completed.
+2026-12-20 04:40:00.998 xcodebuild[2994:13867] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-20 04:40:00.998 xcodebuild[2994:13867] [MT] IDETestOperationsObserverDebug: 479.235 sec, +479.235 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Budgey-ios/Budgey-ios/build/Shots.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
