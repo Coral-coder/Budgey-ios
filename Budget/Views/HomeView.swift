@@ -14,10 +14,20 @@ struct HomeView: View {
     @State private var showNewEnvelope = false
     @State private var editing: BudgetCategory?
     @State private var editingSpend: Expense?
+    @Query(sort: \IncomeSource.createdAt) private var paySources: [IncomeSource]
+    @Query(sort: \Income.date, order: .reverse) private var incomes: [Income]
+    @State private var showAddIncome = false
+    @State private var showNewPay = false
+    @State private var editingPay: IncomeSource?
+    @State private var editingIncome: Income?
     @State private var zenTick = 0
 
     private var todaysSpends: [Expense] {
         expenses.filter { Calendar.current.isDateInToday($0.date) }
+    }
+
+    private var todaysIncome: [Income] {
+        incomes.filter { Calendar.current.isDateInToday($0.date) }
     }
 
     private var claimedZenToday: Bool {
@@ -37,9 +47,13 @@ struct HomeView: View {
                     }
                     .card(padding: 14)
                     todayCard(snap)
+                    IncomeCard(sources: paySources, incomes: incomes, spentThisMonth: snap.spent,
+                               onLog: { showAddIncome = true },
+                               onAddPay: { showNewPay = true },
+                               onEditPay: { editingPay = $0 })
                     levelCard
                     envelopes
-                    if !todaysSpends.isEmpty { todayList }
+                    if !todaysSpends.isEmpty || !todaysIncome.isEmpty { todayList }
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
@@ -50,6 +64,10 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAdd) { AddExpenseView() }
             .sheet(item: $editingSpend) { expense in AddExpenseView(existing: expense) }
+            .sheet(isPresented: $showAddIncome) { AddIncomeView() }
+            .sheet(item: $editingIncome) { income in AddIncomeView(existing: income) }
+            .sheet(isPresented: $showNewPay) { IncomeSourceEditorView(source: nil) }
+            .sheet(item: $editingPay) { source in IncomeSourceEditorView(source: source) }
             .sheet(isPresented: $showSettings) { SettingsView(profile: profile) }
             .sheet(isPresented: $showNewEnvelope) { CategoryEditorView(category: nil) }
             .sheet(item: $editing) { category in CategoryEditorView(category: category) }
@@ -232,6 +250,16 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(text: "Today")
             VStack(spacing: 12) {
+                ForEach(todaysIncome) { income in
+                    Button {
+                        editingIncome = income
+                    } label: {
+                        IncomeRow(income: income)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("income.\(income.note)")
+                }
                 ForEach(todaysSpends) { expense in
                     Button {
                         editingSpend = expense

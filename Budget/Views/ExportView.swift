@@ -9,6 +9,7 @@ struct ExportView: View {
     @Query(sort: \BudgetCategory.createdAt) private var categories: [BudgetCategory]
     @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @Query(sort: \Profile.createdAt) private var profiles: [Profile]
+    @Query(sort: \Income.date) private var incomes: [Income]
 
     @State private var range: SpreadsheetExport.Range = .thisMonth
     @State private var format: SpreadsheetExport.Format = .xlsx
@@ -49,7 +50,7 @@ struct ExportView: View {
                     Text("Format")
                 } footer: {
                     Text(format == .xlsx
-                         ? "A workbook with Spending, Envelopes, Months and Jars sheets. Opens in Numbers, Excel and Google Sheets."
+                         ? "A workbook with Spending, Envelopes, Income, Months and Jars sheets. Opens in Numbers, Excel and Google Sheets."
                          : "Just the spends, one per row. Opens in anything.")
                 }
                 Section {
@@ -80,7 +81,7 @@ struct ExportView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .task(id: "\(range.rawValue)|\(format.rawValue)|\(expenses.count)") { build() }
+            .task(id: "\(range.rawValue)|\(format.rawValue)|\(expenses.count)|\(incomes.count)") { build() }
             .fileExporter(isPresented: $saving, item: file.map(ExportFile.init), contentTypes: [format == .xlsx ? ExportFile.xlsx : .commaSeparatedText],
                           defaultFilename: file?.lastPathComponent) { result in
                 if case .success = result { saved = true }
@@ -91,7 +92,7 @@ struct ExportView: View {
     private func build() {
         saved = false
         let snapshot = SpreadsheetExport.Snapshot(expenses: expenses, categories: categories, goals: goals,
-                                                  monthlyBudget: profiles.first?.monthlyBudget ?? 0)
+                                                  monthlyBudget: profiles.first?.monthlyBudget ?? 0, incomes: incomes)
         do {
             file = try SpreadsheetExport.write(snapshot, range: range, format: format)
             error = nil

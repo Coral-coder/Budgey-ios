@@ -4,8 +4,10 @@ import SwiftData
 private struct DayGroup: Identifiable {
     let day: Date
     let items: [Expense]
+    let incomes: [Income]
     var id: Date { day }
     var total: Int { items.reduce(0) { $0 + $1.amount } }
+    var moneyIn: Int { incomes.reduce(0) { $0 + $1.amount } }
 }
 
 struct ActivityView: View {
@@ -14,11 +16,19 @@ struct ActivityView: View {
     let categories: [BudgetCategory]
     let budget: Int
     @State private var editingSpend: Expense?
+    @State private var editingIncome: Income?
+    @Query(sort: \Income.date, order: .reverse) private var incomes: [Income]
 
     private var groups: [DayGroup] {
         let cal = Calendar.current
-        return Dictionary(grouping: expenses) { cal.startOfDay(for: $0.date) }
-            .map { DayGroup(day: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
+        let spends = Dictionary(grouping: expenses) { cal.startOfDay(for: $0.date) }
+        let ins = Dictionary(grouping: incomes) { cal.startOfDay(for: $0.date) }
+        return Set(spends.keys).union(ins.keys)
+            .map { day in
+                DayGroup(day: day,
+                         items: (spends[day] ?? []).sorted { $0.date > $1.date },
+                         incomes: (ins[day] ?? []).sorted { $0.date > $1.date })
+            }
             .sorted { $0.day > $1.day }
     }
 
@@ -32,7 +42,7 @@ struct ActivityView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
 
-                if expenses.isEmpty {
+                if expenses.isEmpty && incomes.isEmpty {
                     Section {
                         VStack(spacing: 10) {
                             BudgeyView(mood: .sleepy, size: 90)
@@ -51,6 +61,20 @@ struct ActivityView: View {
 
                 ForEach(groups) { group in
                     Section {
+                        ForEach(group.incomes) { income in
+                            Button {
+                                editingIncome = income
+                            } label: {
+                                IncomeRow(income: income)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("activity.income.\(income.note)")
+                        }
+                        .onDelete { offsets in
+                            for index in offsets { context.delete(group.incomes[index]) }
+                            try? context.save()
+                        }
                         ForEach(group.items) { expense in
                             Button {
                                 editingSpend = expense
@@ -69,7 +93,8 @@ struct ActivityView: View {
                         HStack {
                             Text(title(for: group.day))
                             Spacer()
-                            Text(Money.string(group.total))
+                            if group.moneyIn > 0 { Text("+\(Money.string(group.moneyIn))") }
+                            if !group.items.isEmpty { Text("-\(Money.string(group.total))") }
                         }
                         .font(.system(size: 14, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.ink.opacity(0.6))
@@ -81,6 +106,7 @@ struct ActivityView: View {
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Activity")
             .sheet(item: $editingSpend) { expense in AddExpenseView(existing: expense) }
+            .sheet(item: $editingIncome) { income in AddIncomeView(existing: income) }
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {
@@ -119,6 +145,7 @@ struct ActivityView: View {
         let loose = thisMonth.filter { $0.category == nil }.reduce(0) { $0 + $1.amount }
         if loose > 0 { rows.append(("💸", "No envelope", Theme.lavender, loose)) }
         let shown = rows.filter { $0.amount > 0 }.sorted { $0.amount > $1.amount }
+        let moneyIn = IncomeMath.receivedThisMonth(incomes)
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(Date.now.formatted(.dateTime.month(.wide)))
@@ -130,6 +157,12 @@ struct ActivityView: View {
                 Text("of \(Money.short(budget))")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.ink.opacity(0.5))
+            }
+            if moneyIn > 0 {
+                Text("\(Money.string(moneyIn)) came in · \(Money.string(moneyIn - total)) left over")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.ink.opacity(0.6))
+                    .accessibilityIdentifier("activity.moneyIn")
             }
             if shown.isEmpty {
                 Text("Log a spend to see where your money goes.")

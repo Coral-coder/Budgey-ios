@@ -127,7 +127,7 @@ final class SyncCenter {
 enum BudgetStore {
     static let schema = Schema([
         Profile.self, BudgetCategory.self, Expense.self,
-        SavingsGoal.self, Deposit.self, NoSpendDay.self,
+        SavingsGoal.self, Deposit.self, NoSpendDay.self, IncomeSource.self, Income.self,
     ])
 
     /// Opens the store: synced through iCloud when this build has a container, else on the device.

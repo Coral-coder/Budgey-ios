@@ -131,6 +131,27 @@ final class ScreenshotTour: XCTestCase {
         XCTAssertTrue(moved.waitForExistence(timeout: 10), "The edited spend is missing")
         XCTAssertTrue(moved.label.contains("Other necessities"), "The spend didn't move: \(moved.label)")
 
+        // Money in: set up hourly pay, then log a paycheck from it.
+        tap("income.addPay")
+        type("Day job", into: "pay.name")
+        type("25", into: "pay.amount")
+        let monthly = element("pay.monthly")
+        XCTAssertTrue(monthly.waitForExistence(timeout: 10), "No monthly estimate for the pay")
+        XCTAssertTrue(monthly.label.contains("4,333"), "25/hr at 40 hrs a week read as: \(monthly.label)")
+        snap("16-pay")
+        tap("pay.save")
+        tap("income.log")
+        tap("inchip.Day job")
+        XCTAssertTrue(app.staticTexts["2000"].waitForExistence(timeout: 5), "A paycheck every 2 weeks didn't fill in $2,000")
+        type("Paycheck\n", into: "income.note")
+        snap("17-money-in")
+        tap("income.save")
+        let received = element("income.received")
+        XCTAssertTrue(received.waitForExistence(timeout: 10), "The Money in card is missing")
+        XCTAssertTrue(received.label.contains("2,000"), "Money in this month reads: \(received.label)")
+        XCTAssertTrue(element("income.Paycheck").exists, "The paycheck isn't in today's list")
+        snap("18-home-income")
+
         // Import a PDF receipt, an order email and a bank CSV in one go.
         if ProcessInfo.processInfo.environment["IMPORT_FIXTURES"] != nil {
             tap("home.import")

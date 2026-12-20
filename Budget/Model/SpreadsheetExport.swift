@@ -28,6 +28,7 @@ enum SpreadsheetExport {
         var categories: [BudgetCategory]
         var goals: [SavingsGoal]
         var monthlyBudget: Int
+        var incomes: [Income] = []
     }
 
     /// Writes the file to a temporary folder and returns its URL.
@@ -54,7 +55,10 @@ enum SpreadsheetExport {
         case .csv:
             try csv(expenses).data(using: .utf8)!.write(to: url)
         case .xlsx:
-            try workbook(snapshot, expenses: expenses, now: now).write(to: url)
+            let incomes = snapshot.incomes
+                .filter { interval?.contains($0.date) ?? true }
+                .sorted { $0.date < $1.date }
+            try workbook(snapshot, expenses: expenses, incomes: incomes, now: now).write(to: url)
         }
         return url
     }
@@ -107,7 +111,7 @@ enum SpreadsheetExport {
         var autoFilter = true
     }
 
-    static func workbook(_ s: Snapshot, expenses: [Expense], now: Date) throws -> Data {
+    static func workbook(_ s: Snapshot, expenses: [Expense], incomes: [Income] = [], now: Date) throws -> Data {
         let cal = Calendar.current
         let money = { (cents: Int) -> Cell in .number(Double(cents) / 100, style: Style.money) }
 
@@ -143,14 +147,34 @@ enum SpreadsheetExport {
                               .number(Double(loose.count), style: Style.plain)])
         }
 
-        // Months
-        var months: [[Cell]] = [["Month", "Spent", "Budget", "Left over"].map { .text($0) }]
-        let byMonth = Dictionary(grouping: expenses) { cal.dateInterval(of: .month, for: $0.date)?.start ?? $0.date }
-        for start in byMonth.keys.sorted() {
-            let spent = byMonth[start]!.reduce(0) { $0 + $1.amount }
+        // Income
+        var income: [[Cell]] = [["Date", "What", "Pay", "Amount"].map { .text($0) }]
+        for i in incomes {
+            income.append([
+                .number(excelDate(i.date), style: Style.date),
+                .text(i.note.isEmpty ? (i.source?.name ?? "Money in") : i.note),
+                .text(i.source.map { "\($0.emoji) \($0.name)" } ?? "Other"),
+                money(i.amount),
+            ])
+        }
+        let incomeTotal = incomes.reduce(0) { $0 + $1.amount }
+        if !incomes.isEmpty {
+            income.append([.empty, .empty, .text("Total"),
+                           .formula("SUM(D2:D\(incomes.count + 1))", cached: Double(incomeTotal) / 100, style: Style.totalMoney)])
+        }
+
+        // Months: money in, spent, the budget, and what was left of each
+        var months: [[Cell]] = [["Month", "Money in", "Spent", "Budget", "Under budget", "Kept"].map { .text($0) }]
+        let monthOf = { (date: Date) -> Date in cal.dateInterval(of: .month, for: date)?.start ?? date }
+        let spentByMonth = Dictionary(grouping: expenses) { monthOf($0.date) }
+        let inByMonth = Dictionary(grouping: incomes) { monthOf($0.date) }
+        for start in Set(spentByMonth.keys).union(inByMonth.keys).sorted() {
+            let spent = (spentByMonth[start] ?? []).reduce(0) { $0 + $1.amount }
+            let came = (inByMonth[start] ?? []).reduce(0) { $0 + $1.amount }
             let row = months.count + 1
-            months.append([.number(excelDate(start), style: Style.month), money(spent), money(s.monthlyBudget),
-                           .formula("C\(row)-B\(row)", cached: Double(s.monthlyBudget - spent) / 100, style: Style.money)])
+            months.append([.number(excelDate(start), style: Style.month), money(came), money(spent), money(s.monthlyBudget),
+                           .formula("D\(row)-C\(row)", cached: Double(s.monthlyBudget - spent) / 100, style: Style.money),
+                           .formula("B\(row)-C\(row)", cached: Double(came - spent) / 100, style: Style.money)])
         }
 
         // Jars
@@ -163,7 +187,8 @@ enum SpreadsheetExport {
         let sheets = [
             Sheet(name: "Spending", widths: [12, 34, 22, 12, 16], rows: spending),
             Sheet(name: "Envelopes", widths: [26, 14, 14, 10], rows: envelopes),
-            Sheet(name: "Months", widths: [12, 14, 14, 14], rows: months),
+            Sheet(name: "Income", widths: [12, 34, 22, 12], rows: income),
+            Sheet(name: "Months", widths: [12, 14, 14, 14, 14, 14], rows: months),
             Sheet(name: "Jars", widths: [26, 14, 14, 12], rows: jars),
         ]
         return xlsx(sheets)

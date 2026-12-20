@@ -104,3 +104,125 @@ final class NoSpendDay {
         self.day = day
     }
 }
+
+/// A way the user gets paid: an hourly job, a salary, a set paycheck or other monthly money.
+@Model
+final class IncomeSource {
+    var name: String = ""
+    var emoji: String = "💼"
+    var colorIndex: Int = 0
+    /// A PayKind raw value.
+    var kindRaw: String = PayKind.hourly.rawValue
+    /// In cents: the hourly rate, the yearly salary, one paycheck, or one month, by kind.
+    var amount: Int = 0
+    /// Only for hourly pay.
+    var hoursPerWeek: Double = 40
+    /// A PayFrequency raw value: how often the paychecks come.
+    var frequencyRaw: String = PayFrequency.biweekly.rawValue
+    var createdAt: Date = Date()
+    @Relationship(deleteRule: .nullify, inverse: \Income.source)
+    var incomes: [Income]? = []
+
+    init(name: String, emoji: String, colorIndex: Int, kind: PayKind, amount: Int,
+         hoursPerWeek: Double, frequency: PayFrequency) {
+        self.name = name
+        self.emoji = emoji
+        self.colorIndex = colorIndex
+        self.kindRaw = kind.rawValue
+        self.amount = amount
+        self.hoursPerWeek = hoursPerWeek
+        self.frequencyRaw = frequency.rawValue
+        self.createdAt = Date()
+    }
+
+    var kind: PayKind {
+        get { PayKind(rawValue: kindRaw) ?? .hourly }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var frequency: PayFrequency {
+        get { PayFrequency(rawValue: frequencyRaw) ?? .biweekly }
+        set { frequencyRaw = newValue.rawValue }
+    }
+
+    /// Pay for a whole year, in cents, before taxes for hourly and salary.
+    var yearly: Int { kind.yearly(amount: amount, hoursPerWeek: hoursPerWeek, frequency: frequency) }
+    /// An average month, in cents.
+    var monthly: Int { yearly / 12 }
+    /// One paycheck, in cents.
+    var perPaycheck: Int { kind == .monthly ? amount : yearly / frequency.perYear }
+}
+
+/// Money that came in: a paycheck, a gift, a refund, a side job.
+@Model
+final class Income {
+    /// Amount in cents.
+    var amount: Int = 0
+    var note: String = ""
+    var date: Date = Date()
+    var source: IncomeSource?
+
+    init(amount: Int, note: String, date: Date) {
+        self.amount = amount
+        self.note = note
+        self.date = date
+    }
+}
+
+enum PayKind: String, CaseIterable, Identifiable {
+    case hourly, salary, paycheck, monthly
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .hourly: return "Hourly"
+        case .salary: return "Salary"
+        case .paycheck: return "Paycheck"
+        case .monthly: return "Monthly"
+        }
+    }
+
+    /// What the amount field asks for.
+    var amountLabel: String {
+        switch self {
+        case .hourly: return "Pay per hour"
+        case .salary: return "Salary per year"
+        case .paycheck: return "Each paycheck"
+        case .monthly: return "Each month"
+        }
+    }
+
+    var usesFrequency: Bool { self != .monthly }
+
+    func yearly(amount: Int, hoursPerWeek: Double, frequency: PayFrequency) -> Int {
+        switch self {
+        case .hourly: return Int((Double(amount) * hoursPerWeek * 52).rounded())
+        case .salary: return amount
+        case .paycheck: return amount * frequency.perYear
+        case .monthly: return amount * 12
+        }
+    }
+}
+
+enum PayFrequency: String, CaseIterable, Identifiable {
+    case weekly, biweekly, semimonthly, monthly
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .weekly: return "Weekly"
+        case .biweekly: return "Every 2 weeks"
+        case .semimonthly: return "Twice a month"
+        case .monthly: return "Monthly"
+        }
+    }
+
+    var perYear: Int {
+        switch self {
+        case .weekly: return 52
+        case .biweekly: return 26
+        case .semimonthly: return 24
+        case .monthly: return 12
+        }
+    }
+}

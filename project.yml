@@ -42,6 +42,8 @@ targets:
               - public.comma-separated-values-text
         LSApplicationCategoryType: public.app-category.finance
         UIApplicationSupportsIndirectInputEvents: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
