@@ -114,6 +114,8 @@ jobs:
   upload:
     needs: plan
     if: needs.plan.outputs.build == 'true'
+    outputs:
+      started: ${{ steps.acquired.outputs.started }}
     # From April 2027 App Store Connect only accepts builds made with the iOS 27 SDK (Xcode 27) or
     # later. GitHub's macos-26 image tops out at Xcode 26.x, so it can never produce one: Xcode 27
     # is only on the separate xcode-27 image (macOS 27, Apple Silicon). Set the IOS_RUNNER
@@ -134,6 +136,10 @@ jobs:
       ASC: ${{ github.workspace }}/.github/scripts/asc.py
       PLATFORMS: ${{ inputs.platforms || 'both' }}
     steps:
+      - name: Mark runner acquired
+        id: acquired
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
 
       - name: Check secrets
@@ -182,6 +188,442 @@ jobs:
             echo "::error::Xcode $best_version gives the iOS $sdk SDK; App Store Connect needs iOS $MIN_XCODE or later"; exit 1
           fi
           echo "### Built with Xcode $best_version, iOS $sdk SDK" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: App-specific pre-build steps
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          hook="$GITHUB_WORKSPACE/.github/scripts/pre-build.sh"
+          if [ -f "$hook" ]; then bash "$hook"; else echo "No .github/scripts/pre-build.sh"; fi
+
+      - name: Find the project, scheme and bundle ID
+        env:
+          XCODE_PROJECT: ${{ vars.XCODE_PROJECT }}
+          XCODE_SCHEME: ${{ vars.XCODE_SCHEME }}
+          BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          APP_SKU: ${{ vars.APP_SKU }}
+        run: |
+          project="$XCODE_PROJECT"
+          if [ -z "$project" ]; then
+            project=$(ls -d *.xcodeproj 2>/dev/null | head -1)
+            if [ -z "$project" ] && [ -f project.yml ]; then
+              brew install --quiet xcodegen
+              xcodegen generate
+              project=$(ls -d *.xcodeproj | head -1)
+            fi
+          fi
+          if [ -z "$project" ] || [ ! -d "$project" ]; then echo "::error::No Xcode project in $(pwd)"; exit 1; fi
+          schemes=$(xcodebuild -project "$project" -list -json | python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)["project"].get("schemes", [])))')
+          scheme="$XCODE_SCHEME"
+          if [ -z "$scheme" ]; then
+            scheme="${project%.xcodeproj}"
+            if ! printf '%s\n' "$schemes" | grep -qxF "$scheme"; then scheme=$(printf '%s\n' "$schemes" | head -1); fi
+          fi
+          if [ -z "$scheme" ]; then echo "::error::No scheme in $project; set the XCODE_SCHEME variable"; exit 1; fi
+          bundle="$BUNDLE_ID"
+          if [ -z "$bundle" ]; then
+            # The scheme also builds its extensions and libraries; take the app target's ID.
+            bundle=$(xcodebuild -project "$project" -scheme "$scheme" -configuration Release -showBuildSettings -json 2>/dev/null \
+              | python3 -c 'import json,sys
+          targets = json.load(sys.stdin)
+          apps = [t for t in targets if t["buildSettings"].get("WRAPPER_EXTENSION") == "app"]
+          pick = next((t for t in apps if t.get("target") == sys.argv[1]), apps[0] if apps else None)
+          print(pick["buildSettings"].get("PRODUCT_BUNDLE_IDENTIFIER", "") if pick else "")' "$scheme")
+          fi
+          if [ -z "$bundle" ]; then echo "::error::Couldn't read the bundle ID; set the BUNDLE_ID variable"; exit 1; fi
+          name="${APP_NAME:-$scheme}"
+          sku="${APP_SKU:-$(echo "$bundle" | tr '.' '-')}"
+          echo "Project $project, scheme $scheme, bundle ID $bundle, app name $name"
+          {
+            echo "PROJECT=$project"; echo "SCHEME=$scheme"; echo "BUNDLE_ID=$bundle"
+            echo "APP_NAME=$name"; echo "APP_SKU=$sku"
+          } >> "$GITHUB_ENV"
+
+      - name: Decide version and build
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUILD: ${{ inputs.build }}
+        run: |
+          pbxproj="$PROJECT/project.pbxproj"
+          current_version=$(sed -nE 's/^[[:space:]]*MARKETING_VERSION = "?([^";]+)"?;/\1/p' "$pbxproj" | sort -V | tail -1)
+          current_build=$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION = "?([0-9]+)"?;/\1/p' "$pbxproj" | sort -n | tail -1)
+          current_version="${current_version:-1.0}"; current_build="${current_build:-0}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${INPUT_VERSION:-$current_version}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Version must look like 1, 1.2 or 1.2.3 (got '$version')"; exit 1
+          fi
+          if [ -n "$INPUT_BUILD" ]; then
+            build="$INPUT_BUILD"
+          else
+            if [ "$version" = "$current_version" ]; then
+              build=$((current_build + 1))   # same version: next build
+            else
+              build=1                        # new version: builds start over
+            fi
+            # Never reuse a number App Store Connect already has (e.g. a build uploaded from Xcode).
+            if asc_next=$(python3 "$ASC" next-build --bundle-id "$BUNDLE_ID" --version "$version"); then
+              if [ "$asc_next" -gt "$build" ]; then build="$asc_next"; fi
+            else
+              echo "::warning::Couldn't ask App Store Connect for its latest build; using $build"
+            fi
+          fi
+          if ! [[ "$build" =~ ^[0-9]+$ ]]; then echo "::error::Build must be a number (got '$build')"; exit 1; fi
+          echo "Current $current_version ($current_build) → building $version ($build)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+
+      # Every app and extension target the scheme builds gets its bundle ID registered and the
+      # capabilities its entitlements use switched on, with the API key. Apple's API has no
+      # endpoints for App Group or iCloud container identifiers, so with the APPLE_ID and
+      # FASTLANE_SESSION secrets those are created and ticked on each App ID through fastlane
+      # (portal_identifiers.rb); without them the step lists what to do on the Developer website.
+      # Nothing is turned off, removed or revoked.
+      - name: Set up identifiers and capabilities
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          FASTLANE_SESSION: ${{ secrets.FASTLANE_SESSION }}
+        run: |
+          settings="$RUNNER_TEMP/build-settings.json"
+          plan="$RUNNER_TEMP/identifiers-plan.json"
+          if ! xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -showBuildSettings -json \
+              > "$settings" 2> "$RUNNER_TEMP/build-settings.err"; then
+            tail -20 "$RUNNER_TEMP/build-settings.err"
+            echo "::warning::Couldn't read the build settings, so identifiers weren't checked"; exit 0
+          fi
+          status=0
+          python3 "$ASC" ensure-identifiers --settings "$settings" --plan "$plan" \
+            --summary "$GITHUB_STEP_SUMMARY" --app-name "$APP_NAME" || status=$?
+          if [ "$status" -ne 0 ]; then
+            if [ "$UPLOAD" = true ]; then exit "$status"; fi
+            echo "::warning::Couldn't set up identifiers in App Store Connect"; exit 0
+          fi
+          needs=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$plan")
+          if [ "$needs" = 0 ]; then exit 0; fi
+
+          script="$GITHUB_WORKSPACE/.github/scripts/portal_identifiers.rb"
+          result="$RUNNER_TEMP/portal-result"; : > "$result"
+          if [ -n "$APPLE_ID" ] && [ -n "$FASTLANE_SESSION" ] && [ -f "$script" ]; then
+            command -v fastlane > /dev/null || brew install --quiet fastlane
+            lane="$RUNNER_TEMP/portal"; mkdir -p "$lane/fastlane"
+            printf 'lane :identifiers do\n  load ENV.fetch("PORTAL_SCRIPT")\nend\n' > "$lane/fastlane/Fastfile"
+            ( cd "$lane" && LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 FASTLANE_SKIP_UPDATE_CHECK=1 FASTLANE_HIDE_CHANGELOG=1 FASTLANE_OPT_OUT_USAGE=1 \
+                TEAM_ID="$TEAM_ID" IDENTIFIERS_PLAN="$plan" PORTAL_SCRIPT="$script" PORTAL_RESULT="$result" \
+                fastlane identifiers ) || echo "::warning::Setting up App Groups / iCloud containers failed (see the log above)"
+          elif [ ! -f "$script" ]; then
+            echo "::warning::.github/scripts/portal_identifiers.rb is missing; re-run Set up app repo in Dev_deploy_setup with overwrite"
+          else
+            echo no_session > "$result"
+          fi
+          if [ "$(cat "$result")" = done ]; then exit 0; fi
+          # No session (or it expired): say exactly which clicks are left.
+          python3 - "$plan" "$(cat "$result")" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, sys
+          plan, result = json.load(open(sys.argv[1])), sys.argv[2]
+          if result != "no_session":
+              why = "the fastlane step didn't finish"
+          elif os.environ.get("APPLE_ID") and os.environ.get("FASTLANE_SESSION"):
+              why = "FASTLANE_SESSION has expired"
+          else:
+              why = "there are no APPLE_ID and FASTLANE_SESSION secrets"
+          print("### App Groups / iCloud containers: check the Developer website\n")
+          print("Apple's API can't create these or tick them on an App ID, and " + why + ". "
+                "If a build fails to sign, on developer.apple.com → Certificates, Identifiers & Profiles:\n")
+          for item in plan:
+              for g in item["groups"]:
+                  print("- App Groups: make sure `{}` exists; on Identifiers → `{}` → App Groups → Configure, tick it".format(g, item["bundle_id"]))
+              for c in item["icloud_containers"]:
+                  print("- iCloud Containers: make sure `{}` exists; on Identifiers → `{}` → iCloud → Configure, tick it".format(c, item["bundle_id"]))
+          print("\nOr add APPLE_ID and a fresh FASTLANE_SESSION (`fastlane spaceauth -u you@example.com`) so this step does it.")
+          PY
+          echo "::notice::App Groups / iCloud containers weren't set up automatically; see the run summary"
+
+      # Registers the bundle ID if needed and makes sure App Store Connect has an app to upload to.
+      - name: Make sure the app exists
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          FASTLANE_SESSION: ${{ secrets.FASTLANE_SESSION }}
+        run: |
+          status=0
+          python3 "$ASC" ensure-app --bundle-id "$BUNDLE_ID" --name "$APP_NAME" || status=$?
+          if [ "$status" -eq 0 ]; then exit 0; fi
+          if [ "$status" -ne 3 ]; then
+            if [ "$UPLOAD" = true ]; then exit "$status"; fi
+            echo "::warning::Couldn't check the app in App Store Connect"; exit 0
+          fi
+          if [ -n "$APPLE_ID" ] && [ -n "$FASTLANE_SESSION" ]; then
+            echo "Creating \"$APP_NAME\" ($BUNDLE_ID) in App Store Connect"
+            command -v fastlane > /dev/null || brew install --quiet fastlane
+            fastlane produce --username "$APPLE_ID" --app_identifier "$BUNDLE_ID" --app_name "$APP_NAME" \
+              --sku "$APP_SKU" --app_version "$VERSION" --skip_devcenter
+            for attempt in 1 2 3 4 5 6; do
+              if python3 "$ASC" ensure-app --bundle-id "$BUNDLE_ID" --name "$APP_NAME"; then
+                echo "### App Store Connect: created $APP_NAME ($BUNDLE_ID)" >> "$GITHUB_STEP_SUMMARY"; exit 0
+              fi
+              sleep 20
+            done
+            echo "::error::fastlane produce ran but App Store Connect still shows no app for $BUNDLE_ID"; exit 1
+          fi
+          # An app created by hand under another bundle ID: build for that one instead.
+          if alt=$(python3 "$ASC" match-app --name "$APP_NAME") && [ -n "$alt" ]; then
+            python3 "$ASC" ensure-app --bundle-id "$alt" --name "$APP_NAME" || true
+            build=$(python3 "$ASC" next-build --bundle-id "$alt" --version "$VERSION")
+            echo "BUNDLE_ID=$alt" >> "$GITHUB_ENV"
+            echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+            echo "### App Store Connect: building for $APP_NAME ($alt), build $build" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          msg="App Store Connect has no app for $BUNDLE_ID. Create it (App Store Connect → Apps → + → New App, bundle ID $BUNDLE_ID, SKU $APP_SKU) or add APPLE_ID and FASTLANE_SESSION secrets so this workflow can, then re-run."
+          echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$UPLOAD" = true ]; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg"
+
+      # With DEV_CERT_P12 / DEV_CERT_PASSWORD set, that one certificate is loaded into a
+      # throwaway keychain and reused every run. Without them, Xcode creates a development
+      # certificate on each fresh runner. Nothing is revoked here.
+      - name: Signing certificate
+        env:
+          DEV_CERT_P12: ${{ secrets.DEV_CERT_P12 }}
+          DEV_CERT_PASSWORD: ${{ secrets.DEV_CERT_PASSWORD }}
+        run: |
+          if [ -z "$DEV_CERT_P12" ]; then
+            echo "::warning::No DEV_CERT_P12 secret: Xcode will create a new development certificate this run"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 16)
+          printf '%s' "$DEV_CERT_P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$DEV_CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/signing.p12"
+
+      # ENABLE_DEBUG_DYLIB / ENABLE_PREVIEWS off: a device build that links the debug dylib
+      # crashes at launch. The app syncs through the iCloud container in its entitlements. If
+      # signing fails only because of iCloud (the container isn't made or ticked on the App ID
+      # yet), it archives again with the local-only entitlements so TestFlight still gets a build,
+      # and the run summary says so. Compiler errors never fall back.
+      - name: Write the archive helper
+        run: |
+          cat > "$RUNNER_TEMP/archive.sh" <<'SH'
+          # archive.sh DESTINATION ARCHIVE_PATH LOG  →  sets SYNC=on|off in $GITHUB_ENV-style file $SYNC_FILE
+          dest="$1"; path="$2"; log="$3"
+          run() {
+            xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+              -destination "$dest" -archivePath "$path" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+              PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+              ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO \
+              MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+              "$@" archive > "$log" 2>&1
+          }
+          tries() {
+            # A new provisioning profile can be looked for before it's written; the next try finds it.
+            for attempt in 1 2 3; do
+              if run "$@"; then return 0; fi
+              grep -q "Build input file cannot be found: .*\.mobileprovision" "$log" || return 1
+              echo "New provisioning profile wasn't ready yet; archiving again"
+            done
+            return 1
+          }
+          show_errors() {
+            grep -E 'error: ' "$log" | sort -u | head -30 | while IFS= read -r line; do
+              echo "::error::$(echo "$line" | sed -E "s#^$GITHUB_WORKSPACE/##")"
+            done
+            tail -80 "$log"
+          }
+          if [ "${SYNC:-on}" = on ] && tries; then echo "SYNC=on" >> "$GITHUB_ENV"; tail -30 "$log"; exit 0; fi
+          if [ "${SYNC:-on}" = on ]; then
+            if grep -qE '\.swift:[0-9]+:[0-9]+: error:' "$log"; then show_errors; exit 1; fi
+            echo "::warning::Signing with iCloud failed; archiving without iCloud sync. What Xcode said:"
+            grep -E 'error: ' "$log" | sort -u | head -10
+            {
+              echo "### iCloud sync is off in this build ($dest)"
+              echo "Xcode couldn't sign with the iCloud container \`$SYNC_CONTAINER\`:"
+              echo '```'; grep -E 'error: ' "$log" | sort -u | head -6 | sed -E "s#^$GITHUB_WORKSPACE/##"; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if tries BUDGET_ENT_SUFFIX=-Local BUDGET_SYNC_CONTAINER=; then echo "SYNC=off" >> "$GITHUB_ENV"; tail -30 "$log"; exit 0; fi
+          show_errors; exit 1
+          SH
+          echo "SYNC_CONTAINER=iCloud.${BUNDLE_ID}" >> "$GITHUB_ENV"
+
+      - name: Archive (iPhone)
+        if: env.PLATFORMS != 'macos'
+        run: |
+          mkdir -p build
+          bash "$RUNNER_TEMP/archive.sh" 'generic/platform=iOS' "build/$SCHEME.xcarchive" build/xcodebuild.log
+
+      - name: Write export options
+        run: |
+          mkdir -p build
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+
+      - name: Upload to TestFlight (iPhone)
+        if: env.UPLOAD == 'true' && env.PLATFORMS != 'macos'
+        run: |
+          xcodebuild -exportArchive -archivePath "build/$SCHEME.xcarchive" \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/upload \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded $VERSION ($BUILD_NUMBER). It appears in TestFlight after Apple finishes processing (usually 5 to 20 minutes)."
+          echo "### TestFlight (iPhone): uploaded $APP_NAME $VERSION ($BUILD_NUMBER), iCloud sync $SYNC" >> "$GITHUB_STEP_SUMMARY"
+
+      # TestFlight crash reports need the symbols, and the archive is gone with the runner.
+      - name: Keep dSYMs
+        if: env.UPLOAD == 'true' && env.PLATFORMS != 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-dSYMs-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}
+          path: ${{ needs.plan.outputs.dir }}/build/${{ env.SCHEME }}.xcarchive/dSYMs
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Record the version and build
+        if: env.UPLOAD == 'true'
+        run: |
+          # On the branch that was built; a tag records on main.
+          branch="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" != "branch" ]; then branch=main; fi
+          git fetch origin "$branch"
+          git checkout -B "$branch" "origin/$branch"
+          if [ -z "$(git ls-files -- "$PROJECT/project.pbxproj" project.yml)" ]; then echo "No tracked project file to record the version in"; exit 0; fi
+          if [ -f "$PROJECT/project.pbxproj" ]; then
+            sed -i '' -E "s/^([[:space:]]*MARKETING_VERSION = )[^;]*;/\1$VERSION;/" "$PROJECT/project.pbxproj"
+            sed -i '' -E "s/^([[:space:]]*CURRENT_PROJECT_VERSION = )[^;]*;/\1$BUILD_NUMBER;/" "$PROJECT/project.pbxproj"
+          fi
+          if [ -f project.yml ]; then
+            sed -i '' -E "s/^([[:space:]]*MARKETING_VERSION: ).*/\1\"$VERSION\"/" project.yml
+            sed -i '' -E "s/^([[:space:]]*CURRENT_PROJECT_VERSION: ).*/\1\"$BUILD_NUMBER\"/" project.yml
+          fi
+          git ls-files -z -- "$PROJECT/project.pbxproj" project.yml | xargs -0 git add --
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "TestFlight: $VERSION ($BUILD_NUMBER)"
+          git push origin "$branch"
+
+      # The Mac app is the same target built with Mac Catalyst, under the same bundle ID, so it's
+      # the same app record in App Store Connect. The record gets the macOS platform once (a
+      # MAC_OS version, which is how App Store Connect adds a platform); then the Mac build is
+      # archived on this same machine and uploaded with the iPhone build's version and number.
+      - name: Add the Mac platform in App Store Connect
+        if: env.UPLOAD == 'true' && env.PLATFORMS != 'ios'
+        run: |
+          python3 "$ASC" ensure-platform --bundle-id "$BUNDLE_ID" --platform MAC_OS --version "$VERSION" \
+            || echo "::warning::Couldn't add the macOS platform to the app; the Mac upload may be refused"
+
+      - name: Archive (Mac)
+        if: env.PLATFORMS != 'ios'
+        run: |
+          mkdir -p build
+          bash "$RUNNER_TEMP/archive.sh" 'generic/platform=macOS,variant=Mac Catalyst' "build/$SCHEME-mac.xcarchive" build/xcodebuild-mac.log
+
+      - name: Upload to TestFlight (Mac)
+        if: env.UPLOAD == 'true' && env.PLATFORMS != 'ios'
+        run: |
+          set -o pipefail
+          if ! xcodebuild -exportArchive -archivePath "build/$SCHEME-mac.xcarchive" \
+              -exportOptionsPlist build/ExportOptions.plist -exportPath build/upload-mac \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee build/export-mac.log; then
+            msg="Mac upload failed; see the log of this step."
+            echo "::error::$msg"; echo "### $msg" >> "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          if grep -q "EXPORT FAILED" build/export-mac.log; then echo "::error::Mac export failed; see the log"; exit 1; fi
+          echo "### TestFlight (Mac): uploaded $APP_NAME $VERSION ($BUILD_NUMBER), iCloud sync $SYNC" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove keys
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/signing.p12"
+          if [ -f "$RUNNER_TEMP/signing.keychain-db" ]; then security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true; fi
+
+
+  # Automatic fallback when xcode-27 fails to acquire a runner: builds on macos-26 with Xcode 26.5.
+  upload-fallback:
+    needs: [plan, upload]
+    if: always() && needs.plan.outputs.build == 'true' && needs.upload.result != 'success' && needs.upload.outputs.started != 'true'
+    # From April 2027 App Store Connect only accepts builds made with the iOS 27 SDK (Xcode 27) or
+    # later. GitHub's macos-26 image tops out at Xcode 26.x, so it can never produce one: Xcode 27
+    # is only on the separate xcode-27 image (macOS 27, Apple Silicon). Set the IOS_RUNNER
+    # repository variable to try another image without editing this file.
+    runs-on: macos-26
+    timeout-minutes: 90
+    concurrency:
+      group: ios-testflight-upload
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: ${{ needs.plan.outputs.dir }}
+    env:
+      UPLOAD: ${{ needs.plan.outputs.upload }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC: ${{ github.workspace }}/.github/scripts/asc.py
+      PLATFORMS: ${{ inputs.platforms || 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret $name (run Set up app repo in Dev_deploy_setup for this repo)"; exit 1; fi
+          done
+
+      - name: Install the App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Select Xcode 26.5 (fallback)
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26.5*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -z "$xcode" ]; then
+            xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          fi
+          if [ -z "$xcode" ]; then
+            echo "::error::No Xcode 26.5/26.x on macos-26 fallback runner:"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $sdk"
+          echo "### Fallback runner: macos-26 ($(xcodebuild -version | head -n 1), iOS $sdk SDK)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: App-specific pre-build steps
         env:
