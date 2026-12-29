@@ -20,11 +20,11 @@ targets:
     info:
       path: Budget/Info.plist
       properties:
-        CFBundleDisplayName: Budget
+        CFBundleDisplayName: Budgey
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: Budget uses the camera to scan your receipts. Receipts are read on your device and never uploaded.
+        NSCameraUsageDescription: Budgey uses the camera to scan your receipts. Receipts are read on your device and never uploaded.
         BudgetSyncContainer: $(BUDGET_SYNC_CONTAINER)
         UIBackgroundModes:
           - remote-notification
