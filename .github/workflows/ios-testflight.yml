@@ -190,8 +190,6 @@ jobs:
           echo "### Built with Xcode $best_version, iOS $sdk SDK" >> "$GITHUB_STEP_SUMMARY"
 
       - name: App-specific pre-build steps
-        env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
         run: |
           hook="$GITHUB_WORKSPACE/.github/scripts/pre-build.sh"
           if [ -f "$hook" ]; then bash "$hook"; else echo "No .github/scripts/pre-build.sh"; fi
@@ -626,8 +624,6 @@ jobs:
           echo "### Fallback runner: macos-26 ($(xcodebuild -version | head -n 1), iOS $sdk SDK)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: App-specific pre-build steps
-        env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
         run: |
           hook="$GITHUB_WORKSPACE/.github/scripts/pre-build.sh"
           if [ -f "$hook" ]; then bash "$hook"; else echo "No .github/scripts/pre-build.sh"; fi
